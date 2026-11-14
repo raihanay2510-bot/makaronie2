@@ -76,3 +76,59 @@ Accept: application/json
 ### Daftar kategori
 GET {{host}}/api/categories
 Accept: application/json
+
+### Keranjang: tambah rasa 1 sebanyak 2 (harus 201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 1,
+  "quantity": 2
+}
+
+### Keranjang: tambah rasa 4 sebanyak 1 (harus 201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 4,
+  "quantity": 1
+}
+
+### Keranjang: lihat isi (harus 200)
+GET {{host}}/api/cart
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Keranjang: ubah item 1 jadi 5 (harus 200)
+PUT {{host}}/api/cart/1
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "quantity": 5
+}
+
+### Keranjang: melebihi stok (harus 422)
+PUT {{host}}/api/cart/1
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "quantity": 9999
+}
+
+### Keranjang: hapus item 2 (harus 200)
+DELETE {{host}}/api/cart/2
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Keranjang tanpa login (harus 401)
+GET {{host}}/api/cart
+Accept: application/json
