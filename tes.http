@@ -1,22 +1,6 @@
 @host = http://127.0.0.1:8000
 
-### Ping
-GET {{host}}/api/ping
-Accept: application/json
-
-### Register
-POST {{host}}/api/register
-Accept: application/json
-Content-Type: application/json
-
-{
-  "name": "Tes Pelanggan",
-  "email": "tes@example.com",
-  "phone": "08123456789",
-  "password": "rahasia123"
-}
-
-### Login (pelanggan)
+### Login pelanggan
 # @name login
 POST {{host}}/api/login
 Accept: application/json
@@ -27,57 +11,7 @@ Content-Type: application/json
   "password": "rahasia123"
 }
 
-### Data akun yang sedang login
-GET {{host}}/api/user
-Accept: application/json
-Authorization: Bearer {{login.response.body.token}}
-
-### Login admin
-# @name loginAdmin
-POST {{host}}/api/login
-Accept: application/json
-Content-Type: application/json
-
-{
-  "email": "admin@makaronie.test",
-  "password": "admin12345"
-}
-
-### Admin ping dengan token ADMIN (harus 200)
-GET {{host}}/api/admin/ping
-Accept: application/json
-Authorization: Bearer {{loginAdmin.response.body.token}}
-
-### Admin ping dengan token PELANGGAN (harus 403)
-GET {{host}}/api/admin/ping
-Accept: application/json
-Authorization: Bearer {{login.response.body.token}}
-
-### Katalog: semua produk
-GET {{host}}/api/products
-Accept: application/json
-
-### Katalog: cari "balado"
-GET {{host}}/api/products?search=balado
-Accept: application/json
-
-### Katalog: filter kategori 1
-GET {{host}}/api/products?category_id=1
-Accept: application/json
-
-### Detail produk 1
-GET {{host}}/api/products/1
-Accept: application/json
-
-### Detail produk yang tidak ada (harus 404)
-GET {{host}}/api/products/999
-Accept: application/json
-
-### Daftar kategori
-GET {{host}}/api/categories
-Accept: application/json
-
-### Keranjang: tambah rasa 1 sebanyak 2 (harus 201)
+### 1. Tambah rasa 1 sebanyak 2 (201)
 POST {{host}}/api/cart
 Accept: application/json
 Content-Type: application/json
@@ -88,7 +22,7 @@ Authorization: Bearer {{login.response.body.token}}
   "quantity": 2
 }
 
-### Keranjang: tambah rasa 4 sebanyak 1 (harus 201)
+### 2. Tambah rasa 4 sebanyak 1 (201)
 POST {{host}}/api/cart
 Accept: application/json
 Content-Type: application/json
@@ -99,36 +33,58 @@ Authorization: Bearer {{login.response.body.token}}
   "quantity": 1
 }
 
-### Keranjang: lihat isi (harus 200)
-GET {{host}}/api/cart
+### 3. Opsi pengiriman (200, 3 kurir)
+GET {{host}}/api/shipping/options
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
-### Keranjang: ubah item 1 jadi 5 (harus 200)
-PUT {{host}}/api/cart/1
+### 4. Checkout (201)
+POST {{host}}/api/checkout
 Accept: application/json
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.token}}
 
 {
-  "quantity": 5
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
 }
 
-### Keranjang: melebihi stok (harus 422)
-PUT {{host}}/api/cart/1
+### 5. Keranjang setelah checkout (harus kosong)
+GET {{host}}/api/cart
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 6. Stok produk 1 setelah checkout (harus berkurang)
+GET {{host}}/api/products/1
+Accept: application/json
+
+### 7. Riwayat pesanan (200)
+GET {{host}}/api/orders
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 8. Detail pesanan 1 (200)
+GET {{host}}/api/orders/1
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 9. Checkout dengan keranjang kosong (harus 422)
+POST {{host}}/api/checkout
 Accept: application/json
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.token}}
 
 {
-  "quantity": 9999
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
 }
-
-### Keranjang: hapus item 2 (harus 200)
-DELETE {{host}}/api/cart/2
-Accept: application/json
-Authorization: Bearer {{login.response.body.token}}
-
-### Keranjang tanpa login (harus 401)
-GET {{host}}/api/cart
-Accept: application/json

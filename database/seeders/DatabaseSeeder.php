@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
             'role'     => 'admin',
         ])->save();
 
-        $this->call(ProductSeeder::class);
+        $this->call([
+            ProductSeeder::class,
+            CourierSeeder::class,
+        ]);
     }
 }
