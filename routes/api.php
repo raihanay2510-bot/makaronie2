@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,9 @@ Route::post('/login', [AuthController::class, 'login']);
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
 Route::get('/categories', [ProductController::class, 'categories']);
+
+// Dipanggil Midtrans (dijaga tanda tangan, bukan login)
+Route::post('/midtrans/notification', [PaymentController::class, 'notification']);
 
 // Harus login
 Route::middleware('auth:sanctum')->group(function () {
@@ -30,6 +34,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/checkout', [OrderController::class, 'checkout']);
     Route::get('/orders', [OrderController::class, 'index']);
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+
+    Route::post('/orders/{order}/pay', [PaymentController::class, 'pay']);
+    Route::post('/orders/{order}/sync', [PaymentController::class, 'sync']);
 });
 
 // Harus login DAN admin
