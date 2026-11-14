@@ -1,0 +1,78 @@
+@host = http://127.0.0.1:8000
+
+### Ping
+GET {{host}}/api/ping
+Accept: application/json
+
+### Register
+POST {{host}}/api/register
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Tes Pelanggan",
+  "email": "tes@example.com",
+  "phone": "08123456789",
+  "password": "rahasia123"
+}
+
+### Login (pelanggan)
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### Data akun yang sedang login
+GET {{host}}/api/user
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### Admin ping dengan token ADMIN (harus 200)
+GET {{host}}/api/admin/ping
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### Admin ping dengan token PELANGGAN (harus 403)
+GET {{host}}/api/admin/ping
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### Katalog: semua produk
+GET {{host}}/api/products
+Accept: application/json
+
+### Katalog: cari "balado"
+GET {{host}}/api/products?search=balado
+Accept: application/json
+
+### Katalog: filter kategori 1
+GET {{host}}/api/products?category_id=1
+Accept: application/json
+
+### Detail produk 1
+GET {{host}}/api/products/1
+Accept: application/json
+
+### Detail produk yang tidak ada (harus 404)
+GET {{host}}/api/products/999
+Accept: application/json
+
+### Daftar kategori
+GET {{host}}/api/categories
+Accept: application/json
