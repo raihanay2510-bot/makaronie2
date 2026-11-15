@@ -33,6 +33,7 @@ class PaymentController extends Controller
             return response()->json([
                 'order_number' => $order->order_number,
                 'snap_token'   => $existing->snap_token,
+                'redirect_url' => $existing->payload['redirect_url'] ?? $this->redirectUrl($existing->snap_token),
                 'client_key'   => config('midtrans.client_key'),
             ]);
         }
@@ -81,6 +82,7 @@ class PaymentController extends Controller
                 'snap_token'         => $transaction->token,
                 'gross_amount'       => $order->total,
                 'transaction_status' => 'pending',
+                'payload'            => ['redirect_url' => $transaction->redirect_url],
             ]
         );
 
@@ -196,6 +198,14 @@ class PaymentController extends Controller
                 }
             }
         });
+    }
+
+    // Alamat halaman bayar dari token (dipakai kalau alamat aslinya belum tersimpan)
+    private function redirectUrl(string $token): string
+    {
+        $host = config('midtrans.is_production') ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
+
+        return "https://{$host}/snap/v4/redirection/{$token}";
     }
 
     private function configure(): void

@@ -11,28 +11,67 @@ Content-Type: application/json
   "password": "rahasia123"
 }
 
-### 1. Minta token bayar untuk pesanan 1 (200, ada snap_token dan redirect_url)
-POST {{host}}/api/orders/1/pay
+### A. Tambah rasa 1 sebanyak 2 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 1,
+  "quantity": 2
+}
+
+### B. Tambah rasa 4 sebanyak 1 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 4,
+  "quantity": 1
+}
+
+### C. Checkout, membuat pesanan baru (201)
+# @name checkout
+POST {{host}}/api/checkout
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
+}
+
+### 1. Minta token bayar (200, ada snap_token dan redirect_url)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/pay
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
-### 2. Minta lagi (200, token harus sama dengan nomor 1)
-POST {{host}}/api/orders/1/pay
+### 2. Minta lagi (200, snap_token harus sama dengan nomor 1)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/pay
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
-### 3. Cek status sebelum dibayar (422, belum ada transaksi)
-POST {{host}}/api/orders/1/sync
+### 3. Cek status SEBELUM bayar (422, belum ada transaksi)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/sync
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
-### 4. Cek status SETELAH dibayar di halaman Midtrans (200, status paid)
-POST {{host}}/api/orders/1/sync
+### 4. Cek status SETELAH bayar di halaman Midtrans (200, status paid)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/sync
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
-### 5. Detail pesanan 1 (status paid, ada payment)
-GET {{host}}/api/orders/1
+### 5. Detail pesanan (status paid, ada payment)
+GET {{host}}/api/orders/{{checkout.response.body.id}}
 Accept: application/json
 Authorization: Bearer {{login.response.body.token}}
 
