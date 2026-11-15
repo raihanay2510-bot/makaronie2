@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
@@ -42,4 +43,10 @@ Route::middleware('auth:sanctum')->group(function () {
 // Harus login DAN admin
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
     Route::get('/ping', fn () => response()->json(['message' => 'halo admin']));
+
+    Route::get('/summary', [AdminOrderController::class, 'summary']);
+    Route::get('/orders', [AdminOrderController::class, 'index']);
+    Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
+    Route::put('/orders/{order}/shipping', [AdminOrderController::class, 'updateShipping']);
+    Route::get('/payments', [AdminOrderController::class, 'payments']);
 });

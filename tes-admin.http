@@ -1,0 +1,100 @@
+@host = http://127.0.0.1:8000
+@orderId = 2
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### Login pelanggan
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### 1. Ringkasan (200)
+GET {{host}}/api/admin/summary
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 2. Daftar pesanan (200)
+GET {{host}}/api/admin/orders
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 3. Filter pesanan lunas (200, hanya status paid)
+GET {{host}}/api/admin/orders?status=paid
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 4. Detail pesanan (200, ada user, items, payment)
+GET {{host}}/api/admin/orders/{{orderId}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 5. Status dikemas (200)
+PUT {{host}}/api/admin/orders/{{orderId}}/shipping
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "shipping_status": "packed"
+}
+
+### 6. Dikirim tanpa resi (harus 422)
+PUT {{host}}/api/admin/orders/{{orderId}}/shipping
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "shipping_status": "shipped"
+}
+
+### 7. Dikirim dengan resi (200)
+PUT {{host}}/api/admin/orders/{{orderId}}/shipping
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "shipping_status": "shipped",
+  "tracking_number": "JNE1234567890"
+}
+
+### 8. Pelanggan melihat resi di pesanannya (200, ada tracking_number)
+GET {{host}}/api/orders/{{orderId}}
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 9. Pesanan belum dibayar tidak bisa dikirim (422, pesanan 1 masih pending)
+PUT {{host}}/api/admin/orders/1/shipping
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "shipping_status": "packed"
+}
+
+### 10. Daftar pembayaran (200)
+GET {{host}}/api/admin/payments
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 11. Pelanggan membuka halaman admin (harus 403)
+GET {{host}}/api/admin/summary
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
