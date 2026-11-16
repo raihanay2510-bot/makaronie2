@@ -1,59 +1,87 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Makaronie!! (Backend API)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend website penjualan camilan makaroni siap makan. Pelanggan bisa melihat katalog,
+memilih rasa, berbelanja lewat keranjang, checkout, membayar lewat Midtrans, dan melihat
+riwayat serta status pesanan. Admin mengelola produk, kategori, rasa dan stok, pesanan,
+pembayaran, serta pengiriman (kurir, nomor resi, status).
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 dan Laravel
+- MySQL
+- Laravel Sanctum (login berbasis token)
+- Midtrans Snap (Sandbox)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. Registrasi dan login pengguna
+2. Katalog dan pencarian produk (foto, nama, harga, rasa, stok)
+3. Keranjang belanja dan checkout (alamat, kurir, ongkir)
+4. Pembayaran Midtrans
+5. Riwayat dan status pesanan
+6. Pengiriman: pilihan kurir, ongkir, nomor resi, status (dikelola admin)
+7. Dashboard admin: produk, kategori, rasa dan stok, pesanan, pembayaran, pengiriman
 
-## Learning Laravel
+## Cara menjalankan
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Kebutuhan: PHP 8.2+, Composer, MySQL (misalnya lewat XAMPP).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Salin project, lalu pasang library:
+   ```
+   composer install
+   ```
+2. Salin file pengaturan:
+   ```
+   copy .env.example .env
+   php artisan key:generate
+   ```
+3. Buat database kosong (misalnya `makaronie`) di MySQL, lalu sesuaikan `DB_DATABASE`,
+   `DB_USERNAME`, dan `DB_PASSWORD` di `.env`.
+4. Isi kunci Midtrans Sandbox di `.env` (lihat bagian Midtrans di bawah).
+5. Buat tabel dan data contoh:
+   ```
+   php artisan migrate --seed
+   ```
+6. Hubungkan folder foto produk:
+   ```
+   php artisan storage:link
+   ```
+7. Jalankan server:
+   ```
+   php artisan serve
+   ```
+   Alamat API: `http://127.0.0.1:8000/api`
 
-## Laravel Sponsors
+## Akun contoh
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Peran | Email | Password |
+|---|---|---|
+| Admin | admin@makaronie.test | admin12345 |
 
-### Premium Partners
+Akun pelanggan dibuat lewat endpoint registrasi. Ganti password admin sebelum dipakai
+di luar percobaan.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## Midtrans (Sandbox)
 
-## Contributing
+1. Daftar di https://dashboard.sandbox.midtrans.com dan pastikan environment **Sandbox**.
+2. Ambil kunci di **Settings, Access Keys**.
+3. Isi di `.env`:
+   ```
+   MIDTRANS_SERVER_KEY=
+   MIDTRANS_CLIENT_KEY=
+   MIDTRANS_IS_PRODUCTION=false
+   ```
+4. Kartu percobaan: `4811 1111 1111 1114`, CVV `123`, OTP `112233`.
+   Untuk virtual account, gunakan https://simulator.sandbox.midtrans.com
+5. Setelah membayar, panggil `POST /api/orders/{id}/sync` agar status pesanan diperbarui.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Jangan mengunggah file `.env` atau kunci Midtrans ke GitHub.
 
-## Code of Conduct
+## Dokumentasi API
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Daftar lengkap alamat dan contoh pemakaian ada di [docs/API.md](docs/API.md).
 
-## Security Vulnerabilities
+## Pengujian manual
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+File `tes*.http` dipakai dengan ekstensi REST Client di VS Code. Klik **Send Request** di
+atas tiap blok untuk mencoba endpoint.
