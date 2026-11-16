@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
@@ -44,9 +45,27 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
     Route::get('/ping', fn () => response()->json(['message' => 'halo admin']));
 
+    // Pesanan, pembayaran, pengiriman
     Route::get('/summary', [AdminOrderController::class, 'summary']);
     Route::get('/orders', [AdminOrderController::class, 'index']);
     Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
     Route::put('/orders/{order}/shipping', [AdminOrderController::class, 'updateShipping']);
     Route::get('/payments', [AdminOrderController::class, 'payments']);
+
+    // Kategori
+    Route::get('/categories', [AdminCatalogController::class, 'categories']);
+    Route::post('/categories', [AdminCatalogController::class, 'storeCategory']);
+    Route::put('/categories/{category}', [AdminCatalogController::class, 'updateCategory']);
+    Route::delete('/categories/{category}', [AdminCatalogController::class, 'destroyCategory']);
+
+    // Produk
+    Route::get('/products', [AdminCatalogController::class, 'products']);
+    Route::post('/products', [AdminCatalogController::class, 'storeProduct']);
+    Route::post('/products/{product}', [AdminCatalogController::class, 'updateProduct']);
+    Route::delete('/products/{product}', [AdminCatalogController::class, 'destroyProduct']);
+
+    // Rasa dan stok
+    Route::post('/products/{product}/variants', [AdminCatalogController::class, 'storeVariant']);
+    Route::put('/variants/{variant}', [AdminCatalogController::class, 'updateVariant']);
+    Route::delete('/variants/{variant}', [AdminCatalogController::class, 'destroyVariant']);
 });

@@ -1,0 +1,151 @@
+@host = http://127.0.0.1:8000
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### Login pelanggan
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### 1. Daftar kategori (200, ada products_count)
+GET {{host}}/api/admin/categories
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 2. Tambah kategori (201)
+# @name kat
+POST {{host}}/api/admin/categories
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "name": "Makaroni Tes"
+}
+
+### 3. Tambah kategori yang sama (harus 422)
+POST {{host}}/api/admin/categories
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "name": "Makaroni Tes"
+}
+
+### 4. Ubah nama kategori (200)
+PUT {{host}}/api/admin/categories/{{kat.response.body.id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "name": "Makaroni Tes Baru"
+}
+
+### 5. Tambah produk (201)
+# @name produk
+POST {{host}}/api/admin/products
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "category_id": {{kat.response.body.id}},
+  "name": "Makaroni Percobaan",
+  "description": "Produk untuk tes admin.",
+  "price": 15000,
+  "weight": 200
+}
+
+### 6. Tambah rasa Keju stok 20 (201)
+# @name varian
+POST {{host}}/api/admin/products/{{produk.response.body.id}}/variants
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "flavor": "Keju",
+  "stock": 20
+}
+
+### 7. Tambah rasa Keju lagi (harus 422)
+POST {{host}}/api/admin/products/{{produk.response.body.id}}/variants
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "flavor": "Keju",
+  "stock": 5
+}
+
+### 8. Ubah stok jadi 50 (200)
+PUT {{host}}/api/admin/variants/{{varian.response.body.id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "stock": 50
+}
+
+### 9. Pelanggan melihat produk di katalog (200, stok Keju 50)
+GET {{host}}/api/products/{{produk.response.body.id}}
+Accept: application/json
+
+### 10. Hapus kategori yang masih punya produk (harus 422)
+DELETE {{host}}/api/admin/categories/{{kat.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 11. Nonaktifkan produk dan ubah harga (200)
+POST {{host}}/api/admin/products/{{produk.response.body.id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "price": 20000,
+  "is_active": false
+}
+
+### 12. Produk nonaktif hilang dari katalog (harus 404)
+GET {{host}}/api/products/{{produk.response.body.id}}
+Accept: application/json
+
+### 13. Hapus rasa (200)
+DELETE {{host}}/api/admin/variants/{{varian.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 14. Hapus produk (200)
+DELETE {{host}}/api/admin/products/{{produk.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 15. Hapus kategori (200, sekarang sudah kosong)
+DELETE {{host}}/api/admin/categories/{{kat.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 16. Pelanggan membuka admin produk (harus 403)
+GET {{host}}/api/admin/products
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
