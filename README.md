@@ -83,5 +83,5 @@ Daftar lengkap alamat dan contoh pemakaian ada di [docs/API.md](docs/API.md).
 
 ## Pengujian manual
 
-File `tes*.http` dipakai dengan ekstensi REST Client di VS Code. Klik **Send Request** di
+File di folder `tes-api/` dipakai dengan ekstensi REST Client di VS Code. Klik **Send Request** di
 atas tiap blok untuk mencoba endpoint.
