@@ -1,6 +1,18 @@
 @host = http://127.0.0.1:8000
 
-### Login pelanggan
+### 0. Register pelanggan (201; kalau diulang jadi 422, itu wajar)
+POST {{host}}/api/register
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Tes Pelanggan",
+  "email": "tes@example.com",
+  "phone": "08123456789",
+  "password": "rahasia123"
+}
+
+### Login pelanggan (200, WAJIB diklik sebelum blok lain)
 # @name login
 POST {{host}}/api/login
 Accept: application/json
