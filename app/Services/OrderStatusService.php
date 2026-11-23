@@ -101,6 +101,22 @@ class OrderStatusService
         });
     }
 
+        // Pesanan tidak dibayar sampai batas waktu (stok dikembalikan)
+    public function expireLocally(Order $order): Order
+    {
+        return DB::transaction(function () use ($order) {
+            $order = Order::lockForUpdate()->find($order->id);
+
+            if ($order->status === 'pending') {
+                $this->moveFromPending($order, 'expired');
+
+                Payment::where('order_id', $order->id)->update(['transaction_status' => 'expire']);
+            }
+
+            return $order->fresh();
+        });
+    }
+    
     // Pindahkan pesanan dari "pending" ke status akhir. Kalau batal atau kedaluwarsa, stok kembali.
     public function moveFromPending(Order $order, string $newStatus): void
     {
