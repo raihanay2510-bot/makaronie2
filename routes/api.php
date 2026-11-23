@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\AdminCourierController;
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
@@ -11,9 +12,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', fn () => response()->json(['message' => 'pong']));
 
-// Publik (tanpa login)
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+// Publik (tanpa login), dibatasi supaya password tidak bisa ditebak berulang
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::get('/products', [ProductController::class, 'index']);
 Route::get('/products/{product}', [ProductController::class, 'show']);
@@ -51,6 +52,12 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
     Route::put('/orders/{order}/shipping', [AdminOrderController::class, 'updateShipping']);
     Route::get('/payments', [AdminOrderController::class, 'payments']);
+
+    // Kurir dan tarif ongkir
+    Route::get('/couriers', [AdminCourierController::class, 'index']);
+    Route::post('/couriers', [AdminCourierController::class, 'store']);
+    Route::put('/couriers/{courier}', [AdminCourierController::class, 'update']);
+    Route::delete('/couriers/{courier}', [AdminCourierController::class, 'destroy']);
 
     // Kategori
     Route::get('/categories', [AdminCatalogController::class, 'categories']);

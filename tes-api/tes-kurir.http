@@ -1,0 +1,104 @@
+@host = http://127.0.0.1:8000
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### Login pelanggan
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### 1. Daftar kurir (200, tiga kurir)
+GET {{host}}/api/admin/couriers
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 2. Tambah kurir (201)
+# @name kurir
+POST {{host}}/api/admin/couriers
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "name": "Kurir Tes",
+  "base_cost": 12000,
+  "cost_per_kg": 6000
+}
+
+### 3. Tambah nama yang sama (harus 422)
+POST {{host}}/api/admin/couriers
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "name": "Kurir Tes",
+  "base_cost": 1,
+  "cost_per_kg": 1
+}
+
+### 4. Ubah tarif (200)
+PUT {{host}}/api/admin/couriers/{{kurir.response.body.id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "cost_per_kg": 7000
+}
+
+### 5. Pelanggan menambah 1 produk ke keranjang (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 1,
+  "quantity": 1
+}
+
+### 6. Pelanggan melihat opsi kirim (200, ada Kurir Tes dengan cost 12000)
+GET {{host}}/api/shipping/options
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 7. Nonaktifkan Kurir Tes (200)
+PUT {{host}}/api/admin/couriers/{{kurir.response.body.id}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "is_active": false
+}
+
+### 8. Opsi kirim lagi (200, Kurir Tes sudah tidak ada)
+GET {{host}}/api/shipping/options
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 9. Hapus Kurir Tes (200)
+DELETE {{host}}/api/admin/couriers/{{kurir.response.body.id}}
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 10. Pelanggan membuka daftar kurir admin (harus 403)
+GET {{host}}/api/admin/couriers
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}

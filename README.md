@@ -77,6 +77,18 @@ di luar percobaan.
 
 Jangan mengunggah file `.env` atau kunci Midtrans ke GitHub.
 
+## Catatan saat dipasang online
+
+Sebelum dipasang di server yang bisa diakses umum, ubah di `.env`:
+
+```
+APP_ENV=production
+APP_DEBUG=false
+```
+
+`APP_DEBUG=true` menampilkan jejak kode lengkap saat terjadi error, dan itu tidak boleh
+terlihat oleh pengguna. Ganti juga password admin bawaan dan gunakan HTTPS.
+
 ## Dokumentasi API
 
 Daftar lengkap alamat dan contoh pemakaian ada di [docs/API.md](docs/API.md).
