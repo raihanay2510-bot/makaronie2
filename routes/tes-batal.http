@@ -1,0 +1,122 @@
+@host = http://127.0.0.1:8000
+@paidOrderId = 1
+
+### Login pelanggan
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### 1. Stok sebelum (catat stok rasa Original)
+GET {{host}}/api/products/1
+Accept: application/json
+
+### 2. Tambah rasa 1 sebanyak 2 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 1,
+  "quantity": 2
+}
+
+### 3. Checkout (201)
+# @name checkout
+POST {{host}}/api/checkout
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
+}
+
+### 4. Stok setelah checkout (turun 2 dari nomor 1)
+GET {{host}}/api/products/1
+Accept: application/json
+
+### 5. Batalkan pesanan (200, status cancelled)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 6. Stok setelah batal (kembali seperti nomor 1)
+GET {{host}}/api/products/1
+Accept: application/json
+
+### 7. Batalkan lagi (harus 422)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### 8. Admin membatalkan pesanan milik pelanggan (harus 404)
+POST {{host}}/api/orders/{{checkout.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 9. Batalkan pesanan yang SUDAH DIBAYAR (harus 422; ganti paidOrderId di atas dengan nomor pesanan berstatus paid)
+POST {{host}}/api/orders/{{paidOrderId}}/cancel
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### OPSIONAL, butuh internet: 10. Tambah rasa 4 sebanyak 1 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 4,
+  "quantity": 1
+}
+
+### OPSIONAL: 11. Checkout lagi (201)
+# @name checkout2
+POST {{host}}/api/checkout
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
+}
+
+### OPSIONAL: 12. Minta token bayar (200)
+POST {{host}}/api/orders/{{checkout2.response.body.id}}/pay
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### OPSIONAL: 13. Batalkan pesanan yang sudah punya token bayar (200, cancelled)
+POST {{host}}/api/orders/{{checkout2.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}

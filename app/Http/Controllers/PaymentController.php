@@ -4,16 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\OrderStatusService;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Midtrans\Config;
 use Midtrans\Snap;
-use Midtrans\Transaction;
 
 class PaymentController extends Controller
 {
+    public function __construct(private OrderStatusService $statuses)
+    {
+    }
+
     // Minta token pembayaran (Snap) untuk satu pesanan
     public function pay(Request $request, Order $order)
     {
@@ -38,7 +40,7 @@ class PaymentController extends Controller
             ]);
         }
 
-        $this->configure();
+        $this->statuses->configureMidtrans();
 
         $order->load('items');
 
@@ -121,7 +123,7 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Nominal tidak cocok'], 422);
         }
 
-        $this->applyStatus($order, $payload);
+        $this->statuses->applyMidtrans($order, $payload);
 
         return response()->json(['message' => 'OK']);
     }
@@ -135,69 +137,65 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Kunci Midtrans belum diatur di .env'], 500);
         }
 
-        $this->configure();
-
         try {
-            $status = (array) Transaction::status($order->order_number);
+            $status = $this->statuses->fetchMidtransStatus($order->order_number);
         } catch (Exception $e) {
-            if ($e->getCode() === 404) {
-                return response()->json(['message' => 'Belum ada transaksi pembayaran untuk pesanan ini'], 422);
-            }
-
             return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
         }
 
-        $this->applyStatus($order, $status);
+        if ($status === null) {
+            return response()->json(['message' => 'Belum ada transaksi pembayaran untuk pesanan ini'], 422);
+        }
+
+        $this->statuses->applyMidtrans($order, $status);
 
         return response()->json($order->fresh()->load('items', 'payment'));
     }
 
-    // Terapkan status dari Midtrans ke pesanan
-    private function applyStatus(Order $order, array $payload): void
+    // Pelanggan membatalkan pesanan yang belum dibayar
+    public function cancel(Request $request, Order $order)
     {
-        $transactionStatus = $payload['transaction_status'] ?? null;
-        $fraudStatus       = $payload['fraud_status'] ?? null;
+        abort_unless($order->user_id === $request->user()->id, 404);
 
-        $newStatus = match (true) {
-            $transactionStatus === 'capture' && $fraudStatus === 'challenge' => 'pending',
-            in_array($transactionStatus, ['capture', 'settlement'], true)    => 'paid',
-            in_array($transactionStatus, ['deny', 'cancel', 'failure'], true) => 'cancelled',
-            $transactionStatus === 'expire'                                  => 'expired',
-            default                                                          => 'pending',
-        };
+        if ($order->status !== 'pending') {
+            return response()->json(['message' => 'Hanya pesanan yang menunggu pembayaran yang bisa dibatalkan'], 422);
+        }
 
-        DB::transaction(function () use ($order, $payload, $newStatus, $transactionStatus, $fraudStatus) {
-            $order = Order::lockForUpdate()->find($order->id);
+        // Kalau sudah pernah membuat transaksi di Midtrans, periksa dulu statusnya di sana
+        if ($order->payment && config('midtrans.server_key')) {
+            try {
+                $remote = $this->statuses->fetchMidtransStatus($order->order_number);
 
-            Payment::updateOrCreate(
-                ['order_id' => $order->id],
-                [
-                    'transaction_id'     => $payload['transaction_id'] ?? null,
-                    'payment_type'       => $payload['payment_type'] ?? null,
-                    'transaction_status' => $transactionStatus ?? 'pending',
-                    'fraud_status'       => $fraudStatus,
-                    'gross_amount'       => $order->total,
-                    'paid_at'            => $newStatus === 'paid' ? now() : null,
-                    'payload'            => $payload,
-                ]
-            );
+                if ($remote !== null) {
+                    $remoteStatus = $remote['transaction_status'] ?? null;
 
-            // Status pesanan hanya boleh berubah dari "pending" (aman dijalankan berulang kali)
-            if ($order->status !== 'pending' || $newStatus === 'pending') {
-                return;
-            }
+                    // Sudah dibayar: tidak boleh dibatalkan, status diperbarui jadi paid
+                    if (in_array($remoteStatus, ['capture', 'settlement'], true)) {
+                        $this->statuses->applyMidtrans($order, $remote);
 
-            $order->update(['status' => $newStatus]);
+                        return response()->json(['message' => 'Pesanan sudah dibayar, tidak bisa dibatalkan'], 422);
+                    }
 
-            // Pesanan batal atau kedaluwarsa: kembalikan stok
-            if (in_array($newStatus, ['cancelled', 'expired'], true)) {
-                foreach ($order->items as $item) {
-                    if ($item->product_variant_id) {
-                        $item->variant()->increment('stock', $item->quantity);
+                    // Sudah batal atau kedaluwarsa di Midtrans: samakan saja
+                    if (in_array($remoteStatus, ['expire', 'cancel', 'deny', 'failure'], true)) {
+                        $this->statuses->applyMidtrans($order, $remote);
+
+                        return response()->json($order->fresh()->load('items', 'payment'));
+                    }
+
+                    // Masih menunggu pembayaran: batalkan juga di Midtrans supaya tidak bisa dibayar lagi
+                    if ($remoteStatus === 'pending') {
+                        $this->statuses->cancelAtMidtrans($order->order_number);
                     }
                 }
+            } catch (Exception $e) {
+                return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
             }
-        });
+        }
+
+        $order = $this->statuses->cancelLocally($order);
+
+        return response()->json($order->load('items', 'payment'));
     }
 
     // Alamat halaman bayar dari token (dipakai kalau alamat aslinya belum tersimpan)
@@ -206,13 +204,5 @@ class PaymentController extends Controller
         $host = config('midtrans.is_production') ? 'app.midtrans.com' : 'app.sandbox.midtrans.com';
 
         return "https://{$host}/snap/v4/redirection/{$token}";
-    }
-
-    private function configure(): void
-    {
-        Config::$serverKey    = config('midtrans.server_key');
-        Config::$isProduction = (bool) config('midtrans.is_production');
-        Config::$isSanitized  = true;
-        Config::$is3ds        = true;
     }
 }

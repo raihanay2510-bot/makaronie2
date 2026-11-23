@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/orders/{order}/pay', [PaymentController::class, 'pay']);
     Route::post('/orders/{order}/sync', [PaymentController::class, 'sync']);
+        Route::post('/orders/{order}/cancel', [PaymentController::class, 'cancel']);
 });
 
 // Harus login DAN admin
