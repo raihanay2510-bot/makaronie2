@@ -89,6 +89,17 @@ APP_DEBUG=false
 `APP_DEBUG=true` menampilkan jejak kode lengkap saat terjadi error, dan itu tidak boleh
 terlihat oleh pengguna. Ganti juga password admin bawaan dan gunakan HTTPS.
 
+## Pesanan yang tidak dibayar
+
+Pesanan yang tidak dibayar menahan stok, jadi ada perintah yang mengembalikannya:
+
+```
+php artisan orders:expire-pending
+```
+
+Perintah ini dijadwalkan tiap jam. Saat pengembangan, jalankan `php artisan schedule:work`.
+Di server, tambahkan cron yang memanggil `php artisan schedule:run` setiap menit.
+
 ## Dokumentasi API
 
 Daftar lengkap alamat dan contoh pemakaian ada di [docs/API.md](docs/API.md).
