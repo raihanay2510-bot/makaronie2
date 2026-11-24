@@ -8,9 +8,11 @@ Alamat dasar: `http://127.0.0.1:8000/api`
 - Permintaan berisi data (JSON) juga mengirim `Content-Type: application/json`.
 - Setelah login, simpan `token`, lalu kirim di setiap permintaan yang butuh login:
   `Authorization: Bearer <token>`
+- Token login berlaku 7 hari. Setelah itu balasannya 401 dan pengguna harus login lagi.
+- Register dan login dibatasi 10 permintaan per menit. Kalau terlampaui, balasannya 429.
 - Uang selalu dalam rupiah bulat (tanpa desimal). Berat dalam gram.
-- Status 401 artinya belum login, 403 bukan admin, 404 tidak ditemukan,
-  422 isian tidak valid (pesan ada di `message` dan `errors`).
+- Status balasan: 401 belum login, 403 bukan admin, 404 tidak ditemukan,
+  422 isian tidak valid (pesan ada di `message` dan `errors`), 429 terlalu banyak percobaan.
 
 ## 1. Akun
 
@@ -63,6 +65,10 @@ Isi `/checkout`: `recipient_name`, `phone`, `address`, `city`, `province`,
 Balasan 201: pesanan (`id`, `order_number`, `subtotal`, `shipping_cost`, `total`,
 `status`, `items`). Stok berkurang dan keranjang dikosongkan otomatis.
 
+Ongkir dihitung dari berat total: `base_cost` untuk kilogram pertama, ditambah
+`cost_per_kg` untuk tiap kilogram berikutnya (berat dibulatkan ke atas ke kilogram).
+Hanya kurir yang aktif yang muncul di pilihan.
+
 ## 5. Pembayaran Midtrans (login)
 
 | Metode | Alamat | Keterangan |
@@ -90,15 +96,16 @@ Alternatif tanpa snap.js: arahkan browser ke `redirect_url`, lalu panggil `/sync
 setelah pelanggan kembali.
 
 Status pesanan (`status`): `pending`, `paid`, `cancelled`, `expired`.
-Pembayaran kedaluwarsa dalam 24 jam, dan stok dikembalikan kalau pesanan
-dibatalkan atau kedaluwarsa.
+Pembayaran berlaku 24 jam. Pesanan yang tidak dibayar lebih dari sekitar 25 jam
+otomatis berstatus `expired`, dan stoknya dikembalikan.
 
-## 6. Riwayat pesanan (login)
+## 6. Riwayat dan pembatalan pesanan (login)
 
 | Metode | Alamat | Keterangan |
 |---|---|---|
 | GET | `/orders` | Riwayat pesanan sendiri, 10 per halaman |
 | GET | `/orders/{id}` | Detail pesanan: `items`, `status`, `shipping_status`, `tracking_number` |
+| POST | `/orders/{id}/cancel` | Membatalkan pesanan yang masih menunggu pembayaran. Stok dikembalikan. Pesanan yang sudah dibayar ditolak dengan 422 |
 
 Status pengiriman (`shipping_status`): `not_shipped`, `packed`, `shipped`, `delivered`.
 Nomor resi ada di `tracking_number`.
@@ -114,6 +121,10 @@ Semua alamat diawali `/admin`.
 | GET | `/admin/orders/{id}` | Detail: pelanggan, item, pembayaran |
 | PUT | `/admin/orders/{id}/shipping` | `shipping_status`, `tracking_number` (wajib untuk `shipped` dan `delivered`; hanya pesanan lunas) |
 | GET | `/admin/payments` | Daftar pembayaran. Parameter: `transaction_status` |
+| GET | `/admin/couriers` | Semua kurir beserta tarif (termasuk yang nonaktif) |
+| POST | `/admin/couriers` | `name`, `base_cost`, `cost_per_kg`, `is_active` |
+| PUT | `/admin/couriers/{id}` | Ubah nama, tarif, atau aktifkan dan nonaktifkan |
+| DELETE | `/admin/couriers/{id}` | Hapus kurir |
 | GET | `/admin/categories` | Kategori beserta `products_count` |
 | POST | `/admin/categories` | `name` |
 | PUT | `/admin/categories/{id}` | `name` |
