@@ -8,26 +8,38 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    // Katalog: hanya produk aktif, bisa dicari (?search=) dan difilter (?category_id=)
+    // Katalog: hanya produk aktif.
+    // Parameter: search, category_id, min_price, max_price, sort (name, price_asc, price_desc, newest)
     public function index(Request $request)
     {
-        $products = Product::with(['category', 'variants'])
+        $request->validate([
+            'sort'      => 'nullable|in:name,price_asc,price_desc,newest',
+            'min_price' => 'nullable|integer|min:0',
+            'max_price' => 'nullable|integer|min:0',
+        ]);
+
+        $query = Product::with(['category', 'variants'])
             ->withSum('variants as total_stock', 'stock')
             ->where('is_active', true)
-            ->when($request->query('search'), function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('name', 'like', "%{$search}%")
+            ->when($request->query('search'), function ($q, $search) {
+                $q->where(function ($w) use ($search) {
+                    $w->where('name', 'like', "%{$search}%")
                       ->orWhere('description', 'like', "%{$search}%")
                       ->orWhereHas('variants', fn ($v) => $v->where('flavor', 'like', "%{$search}%"));
                 });
             })
-            ->when($request->query('category_id'), function ($query, $categoryId) {
-                $query->where('category_id', $categoryId);
-            })
-            ->orderBy('name')
-            ->paginate(12);
+            ->when($request->query('category_id'), fn ($q, $id) => $q->where('category_id', $id))
+            ->when($request->query('min_price'), fn ($q, $min) => $q->where('price', '>=', $min))
+            ->when($request->query('max_price'), fn ($q, $max) => $q->where('price', '<=', $max));
 
-        return response()->json($products);
+        match ($request->query('sort')) {
+            'price_asc'  => $query->orderBy('price'),
+            'price_desc' => $query->orderByDesc('price'),
+            'newest'     => $query->latest(),
+            default      => $query->orderBy('name'),
+        };
+
+        return response()->json($query->paginate(12)->withQueryString());
     }
 
     // Detail satu produk

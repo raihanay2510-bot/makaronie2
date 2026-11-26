@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminCourierController;
 use App\Http\Controllers\AdminOrderController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderActionController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
@@ -40,7 +41,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/orders/{order}/pay', [PaymentController::class, 'pay']);
     Route::post('/orders/{order}/sync', [PaymentController::class, 'sync']);
-        Route::post('/orders/{order}/cancel', [PaymentController::class, 'cancel']);
+    Route::post('/orders/{order}/cancel', [PaymentController::class, 'cancel']);
+    Route::post('/orders/{order}/received', [OrderActionController::class, 'received']);
 });
 
 // Harus login DAN admin
@@ -52,6 +54,8 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/orders', [AdminOrderController::class, 'index']);
     Route::get('/orders/{order}', [AdminOrderController::class, 'show']);
     Route::put('/orders/{order}/shipping', [AdminOrderController::class, 'updateShipping']);
+    Route::post('/orders/{order}/cancel', [OrderActionController::class, 'adminCancel']);
+    Route::post('/orders/{order}/refund', [OrderActionController::class, 'adminRefund']);
     Route::get('/payments', [AdminOrderController::class, 'payments']);
 
     // Kurir dan tarif ongkir

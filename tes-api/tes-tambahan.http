@@ -1,0 +1,159 @@
+@host = http://127.0.0.1:8000
+
+### Login pelanggan
+# @name login
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "tes@example.com",
+  "password": "rahasia123"
+}
+
+### Login admin
+# @name loginAdmin
+POST {{host}}/api/login
+Accept: application/json
+Content-Type: application/json
+
+{
+  "email": "admin@makaronie.test",
+  "password": "admin12345"
+}
+
+### A1. Harga termahal dulu (200, produk pertama Rp15.000)
+GET {{host}}/api/products?sort=price_desc
+Accept: application/json
+
+### A2. Harga minimal 13000 (200, 2 produk)
+GET {{host}}/api/products?min_price=13000
+Accept: application/json
+
+### A3. Harga maksimal 12000 (200, 1 produk)
+GET {{host}}/api/products?max_price=12000
+Accept: application/json
+
+### A4. Urutan tidak valid (harus 422)
+GET {{host}}/api/products?sort=ngawur
+Accept: application/json
+
+### B1. Tambah rasa 1 sebanyak 2 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 1,
+  "quantity": 2
+}
+
+### B2. Checkout (201, pending)
+# @name o
+POST {{host}}/api/checkout
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
+}
+
+### B3. Konfirmasi diterima sebelum dikirim (harus 422)
+POST {{host}}/api/orders/{{o.response.body.id}}/received
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### B4. Admin membatalkan pesanan yang belum dibayar (harus 422)
+POST {{host}}/api/admin/orders/{{o.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### === SEKARANG di terminal: tandai pesanan terakhir sudah dibayar (perintah ada di bawah) ===
+
+### B5. Admin membatalkan pesanan yang sudah dibayar (200, refund_pending)
+POST {{host}}/api/admin/orders/{{o.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### B6. Stok kembali (200, stok rasa Original sama seperti sebelum B1)
+GET {{host}}/api/products/1
+Accept: application/json
+
+### B7. Batalkan lagi (harus 422)
+POST {{host}}/api/admin/orders/{{o.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### B8. Tandai dana dikembalikan (200, refunded)
+POST {{host}}/api/admin/orders/{{o.response.body.id}}/refund
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### B9. Tandai dikembalikan lagi (harus 422)
+POST {{host}}/api/admin/orders/{{o.response.body.id}}/refund
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### C1. Tambah rasa 4 sebanyak 1 (201)
+POST {{host}}/api/cart
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "variant_id": 4,
+  "quantity": 1
+}
+
+### C2. Checkout kedua (201)
+# @name o2
+POST {{host}}/api/checkout
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "recipient_name": "Tes Pelanggan",
+  "phone": "08123456789",
+  "address": "Jl. Contoh No. 1",
+  "city": "Surabaya",
+  "province": "Jawa Timur",
+  "postal_code": "60111",
+  "courier_id": 1
+}
+
+### === SEKARANG di terminal: tandai pesanan terakhir sudah dibayar lagi ===
+
+### C3. Admin mengirim dengan resi (200, shipped)
+PUT {{host}}/api/admin/orders/{{o2.response.body.id}}/shipping
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+{
+  "shipping_status": "shipped",
+  "tracking_number": "JNE1234567890"
+}
+
+### C4. Admin membatalkan pesanan yang sudah dikirim (harus 422)
+POST {{host}}/api/admin/orders/{{o2.response.body.id}}/cancel
+Accept: application/json
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### C5. Pelanggan konfirmasi diterima (200, delivered)
+POST {{host}}/api/orders/{{o2.response.body.id}}/received
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+### C6. Konfirmasi lagi (harus 422)
+POST {{host}}/api/orders/{{o2.response.body.id}}/received
+Accept: application/json
+Authorization: Bearer {{login.response.body.token}}

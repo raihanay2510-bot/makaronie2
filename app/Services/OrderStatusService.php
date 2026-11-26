@@ -117,6 +117,23 @@ class OrderStatusService
         });
     }
     
+        // Pesanan sudah dibayar tapi dibatalkan admin sebelum dikirim: stok kembali, dana menunggu dikembalikan
+    public function cancelPaid(Order $order): ?Order
+    {
+        return DB::transaction(function () use ($order) {
+            $order = Order::lockForUpdate()->find($order->id);
+
+            if ($order->status !== 'paid' || in_array($order->shipping_status, ['shipped', 'delivered'], true)) {
+                return null;
+            }
+
+            $order->update(['status' => 'refund_pending']);
+            $this->restoreStock($order);
+
+            return $order->fresh();
+        });
+    }
+    
     // Pindahkan pesanan dari "pending" ke status akhir. Kalau batal atau kedaluwarsa, stok kembali.
     public function moveFromPending(Order $order, string $newStatus): void
     {
