@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -65,5 +67,77 @@ class AuthController extends Controller
     public function me(Request $request)
     {
         return response()->json($request->user());
+    }
+
+    // Ubah nama dan nomor telepon (email dan role tidak bisa diubah di sini)
+    public function updateProfile(Request $request)
+    {
+        $data = $request->validate([
+            'name'  => 'sometimes|required|string|max:255',
+            'phone' => 'sometimes|nullable|string|max:20',
+        ]);
+
+        $request->user()->update($data);
+
+        return response()->json($request->user()->fresh());
+    }
+
+    // Ubah password: harus menyebutkan password lama, token di perangkat lain dicabut
+    public function changePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => 'required|string',
+            'password'         => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = $request->user();
+
+        if (! Hash::check($data['current_password'], $user->password)) {
+            return response()->json(['message' => 'Password saat ini salah'], 422);
+        }
+
+        $user->update(['password' => $data['password']]);
+
+        // Cabut semua token lain, token yang sedang dipakai tetap berlaku
+        $current = $user->currentAccessToken();
+
+        $user->tokens()
+            ->when($current instanceof PersonalAccessToken, fn ($q) => $q->where('id', '!=', $current->id))
+            ->delete();
+
+        return response()->json(['message' => 'Password berhasil diubah']);
+    }
+
+    // Minta tautan atur ulang password. Balasan selalu sama supaya email terdaftar tidak bisa ditebak.
+    public function forgotPassword(Request $request)
+    {
+        $data = $request->validate(['email' => 'required|email']);
+
+        Password::sendResetLink($data);
+
+        return response()->json([
+            'message' => 'Jika email terdaftar, tautan untuk mengatur ulang password sudah dikirim',
+        ]);
+    }
+
+    // Atur ulang password memakai token dari tautan email
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'token'    => 'required|string',
+            'email'    => 'required|email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $status = Password::reset($data, function ($user, $password) {
+            $user->forceFill(['password' => $password])->save();
+            $user->tokens()->delete();
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return response()->json(['message' => 'Token tidak valid atau sudah kedaluwarsa'], 422);
+        }
+
+        return response()->json(['message' => 'Password berhasil diatur ulang. Silakan login kembali']);
     }
 }
