@@ -9,10 +9,11 @@ Alamat dasar: `http://127.0.0.1:8000/api`
 - Setelah login, simpan `token`, lalu kirim di setiap permintaan yang butuh login:
   `Authorization: Bearer <token>`
 - Token login berlaku 7 hari. Setelah itu balasannya 401 dan pengguna harus login lagi.
-- Register dan login dibatasi 10 permintaan per menit. Kalau terlampaui, balasannya 429.
+- Register, login, dan lupa password dibatasi per menit. Kalau terlampaui, balasannya 429.
 - Uang selalu dalam rupiah bulat (tanpa desimal). Berat dalam gram.
 - Status balasan: 401 belum login, 403 bukan admin, 404 tidak ditemukan,
-  422 isian tidak valid (pesan ada di `message` dan `errors`), 429 terlalu banyak percobaan.
+  422 isian tidak valid atau aturan ditolak (pesan ada di `message` dan `errors`),
+  429 terlalu banyak percobaan.
 
 ## 1. Akun
 
@@ -22,23 +23,33 @@ Alamat dasar: `http://127.0.0.1:8000/api`
 | POST | `/login` | tidak | `email`, `password` |
 | POST | `/logout` | ya | tanpa isi |
 | GET | `/user` | ya | data akun yang sedang login (ada `role`) |
+| PUT | `/profile` | ya | `name`, `phone` (isi yang diubah saja) |
+| PUT | `/profile/password` | ya | `current_password`, `password`, `password_confirmation`. Token di perangkat lain dicabut |
+| POST | `/forgot-password` | tidak | `email`. Balasannya selalu sama, apa pun emailnya |
+| POST | `/reset-password` | tidak | `token`, `email`, `password`, `password_confirmation` |
 
 Balasan register dan login: `{ "message", "user": {...}, "token": "..." }`
+
+Lupa password: email berisi tautan ke
+`FRONTEND_URL/reset-password?token=...&email=...`. Halaman itu mengirim `token`, `email`, dan
+password baru ke `/reset-password`. Di lingkungan pengembangan email ditulis ke
+`storage/logs/laravel.log`, bukan dikirim sungguhan.
 
 ## 2. Katalog (tanpa login)
 
 | Metode | Alamat | Keterangan |
 |---|---|---|
-| GET | `/products` | Daftar produk aktif, 12 per halaman. Parameter: `search`, `category_id`, `page` |
+| GET | `/products` | Daftar produk aktif, 12 per halaman |
 | GET | `/products/{id}` | Detail produk |
 | GET | `/categories` | Daftar kategori |
+
+Parameter `/products`: `search` (nama, deskripsi, rasa), `category_id`, `min_price`, `max_price`,
+`sort` (`name`, `price_asc`, `price_desc`, `newest`), `page`. `sort` yang tidak dikenal ditolak 422.
 
 Isi satu produk: `id`, `name`, `description`, `price`, `weight`, `image_url`
 (null kalau belum ada foto), `category`, `variants` (daftar `{id, flavor, stock}`),
 dan `total_stock`. Daftar produk dibungkus paginasi: data ada di `data`,
 informasi halaman di `current_page`, `last_page`, `total`.
-
-`search` mencocokkan nama, deskripsi, dan nama rasa.
 
 ## 3. Keranjang (login)
 
@@ -95,17 +106,28 @@ Cara pakai di halaman web:
 Alternatif tanpa snap.js: arahkan browser ke `redirect_url`, lalu panggil `/sync`
 setelah pelanggan kembali.
 
-Status pesanan (`status`): `pending`, `paid`, `cancelled`, `expired`.
 Pembayaran berlaku 24 jam. Pesanan yang tidak dibayar lebih dari sekitar 25 jam
 otomatis berstatus `expired`, dan stoknya dikembalikan.
 
-## 6. Riwayat dan pembatalan pesanan (login)
+## 6. Pesanan dan statusnya (login)
 
 | Metode | Alamat | Keterangan |
 |---|---|---|
 | GET | `/orders` | Riwayat pesanan sendiri, 10 per halaman |
 | GET | `/orders/{id}` | Detail pesanan: `items`, `status`, `shipping_status`, `tracking_number` |
-| POST | `/orders/{id}/cancel` | Membatalkan pesanan yang masih menunggu pembayaran. Stok dikembalikan. Pesanan yang sudah dibayar ditolak dengan 422 |
+| POST | `/orders/{id}/cancel` | Membatalkan pesanan yang masih menunggu pembayaran. Stok dikembalikan. Pesanan yang sudah dibayar ditolak (422) |
+| POST | `/orders/{id}/received` | Pelanggan mengonfirmasi pesanan diterima. Hanya untuk pesanan yang sudah dikirim (`shipped`). Hasilnya `delivered` |
+
+Status pesanan (`status`):
+
+| Nilai | Arti |
+|---|---|
+| `pending` | Menunggu pembayaran |
+| `paid` | Sudah dibayar |
+| `cancelled` | Dibatalkan sebelum dibayar, stok dikembalikan |
+| `expired` | Tidak dibayar sampai batas waktu, stok dikembalikan |
+| `refund_pending` | Dibatalkan admin setelah dibayar, menunggu pengembalian dana |
+| `refunded` | Dana sudah dikembalikan |
 
 Status pengiriman (`shipping_status`): `not_shipped`, `packed`, `shipped`, `delivered`.
 Nomor resi ada di `tracking_number`.
@@ -120,6 +142,8 @@ Semua alamat diawali `/admin`.
 | GET | `/admin/orders` | Parameter: `status`, `shipping_status`, `search`, `page` |
 | GET | `/admin/orders/{id}` | Detail: pelanggan, item, pembayaran |
 | PUT | `/admin/orders/{id}/shipping` | `shipping_status`, `tracking_number` (wajib untuk `shipped` dan `delivered`; hanya pesanan lunas) |
+| POST | `/admin/orders/{id}/cancel` | Membatalkan pesanan yang sudah dibayar tapi belum dikirim. Hasilnya `refund_pending`, stok kembali |
+| POST | `/admin/orders/{id}/refund` | Menandai dana sudah dikembalikan (`refund_pending` menjadi `refunded`). Uangnya dikembalikan manual di luar sistem |
 | GET | `/admin/payments` | Daftar pembayaran. Parameter: `transaction_status` |
 | GET | `/admin/couriers` | Semua kurir beserta tarif (termasuk yang nonaktif) |
 | POST | `/admin/couriers` | `name`, `base_cost`, `cost_per_kg`, `is_active` |
