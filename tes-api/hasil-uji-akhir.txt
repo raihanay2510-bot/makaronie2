@@ -1,0 +1,8 @@
+﻿HASIL UJI AKHIR (dari database kosong, cabang fitur-tambahan)
+Publik dan keamanan (no 0-11): OK semua
+Belanja, checkout, pembatalan, stok kembali (no 12-24): OK semua
+Pengiriman, konfirmasi diterima, pembatalan admin, refund (no 25-37): OK semua
+Admin kelola kurir, kategori, produk, rasa, stok (no 38-52): OK semua
+Perintah kedaluwarsa (no 53-55): OK semua
+Ubah profil, ubah password, lupa password (no 56-71): OK semua
+RINGKASAN: 72 OK, 0 GAGAL
