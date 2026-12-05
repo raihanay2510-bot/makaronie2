@@ -1,0 +1,1088 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #fff9f3;
+    color: #43291f;
+    line-height: 1.6;
+}
+
+/* Header */
+header {
+    width: 100%;
+    padding: 18px 8%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #fffaf5;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 3px 15px rgba(80, 45, 25, 0.06);
+}
+
+.logo {
+    font-size: 29px;
+    font-weight: bold;
+    color: #d64e25;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #43291f;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+nav a:hover {
+    color: #d64e25;
+}
+
+nav .nav-cart {
+    background-color: #ffead9;
+    padding: 12px 20px;
+    border-radius: 30px;
+    color: #d64e25;
+}
+
+/* Bagian halaman utama */
+.hero {
+    min-height: 570px;
+    padding: 75px 8%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 45px;
+    background-color: #fce8d8;
+}
+
+.hero-text {
+    width: 50%;
+    max-width: 570px;
+}
+
+.hero-text h1 {
+    font-size: 54px;
+    line-height: 1.15;
+    font-weight: bold;
+    margin-bottom: 25px;
+    color: #43291f;
+}
+
+.hero-text h1 span {
+    color: #d64e25;
+}
+
+.hero-text p {
+    font-size: 18px;
+    color: #43291f;
+    margin-bottom: 35px;
+    line-height: 1.9;
+}
+
+.hero img {
+    width: 44%;
+    height: 380px;
+    object-fit: cover;
+    border-radius: 35px;
+}
+
+/* Tombol */
+.btn {
+    display: inline-block;
+    padding: 14px 32px;
+    background-color: #d64e25;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background-color: #a93c1d;
+}
+
+/* Membuat tombol sejajar */
+.product-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 5px;
+}
+
+.product-actions .small-btn {
+    width: 60%;
+    margin: 0;
+}
+
+.product-actions .detail-btn {
+    width: 40%;
+    margin: 0;
+}
+
+/* Bagian umum */
+.section {
+    padding: 80px 8%;
+}
+
+.section h2 {
+    text-align: center;
+    font-size: 32px;
+    color: #43291f;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #96796c;
+    font-size: 15px;
+    margin-bottom: 45px;
+}
+
+
+/* Daftar menu */
+.products {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+    align-items: stretch;
+}
+
+/* Kartu produk */
+.product-card {
+    background-color: white;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid #f4e3d7;
+    box-shadow: 0 8px 22px rgba(80, 45, 25, 0.07);
+
+    display: flex;
+    flex-direction: column;
+
+    height: 100%;
+    transition: transform 0.3s ease,
+                box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(80, 45, 25, 0.12);
+}
+
+/* Gambar produk */
+.product-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+
+    object-fit: contain;
+    object-position: center;
+
+    padding: 0;
+    background-color: #fff4e9;
+}
+
+/* Informasi produk */
+.product-info {
+    padding: 24px 26px 28px;
+
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+/* Nama produk */
+.product-info h3 {
+    font-size: 22px;
+    color: #43291f;
+    margin-bottom: 14px;
+}
+
+/* Deskripsi produk */
+.product-info p {
+    font-size: 16px;
+    color: #927d73;
+    line-height: 1.7;
+
+    min-height: 75px;
+    margin-bottom: 18px;
+}
+
+/* Harga */
+.price {
+    color: #d64e25;
+    font-size: 25px;
+    font-weight: bold;
+
+    margin-top: auto;
+    margin-bottom: 20px;
+}
+
+/* Tombol produk */
+.small-btn,
+.detail-btn {
+    padding: 13px 10px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 5px;
+    box-sizing: border-box;
+}
+
+.small-btn {
+    width: 57%;
+    border: none;
+    background-color: #d64e25;
+    color: white;
+}
+
+.small-btn:hover {
+    background-color: #a93c1d;
+}
+
+.detail-btn {
+    width: 40%;
+    border: 1px solid #d64e25;
+    background-color: white;
+    color: #d64e25;
+}
+
+.detail-btn:hover {
+    background-color: #fff0e7;
+}
+
+
+/* Susunan tombol produk */
+.product-info .small-btn,
+.product-info .detail-btn {
+    min-height: 48px;
+    white-space: nowrap;
+}
+
+.product-info {
+    min-width: 0;
+}
+
+.product-card {
+    min-width: 0;
+}
+
+/* Susunan tombol produk */
+.product-info .small-btn,
+.product-info .detail-btn {
+    min-height: 48px;
+    white-space: nowrap;
+}
+
+.product-info {
+    min-width: 0;
+}
+
+.product-card {
+    min-width: 0;
+}
+
+
+/* Susunan tombol produk */
+.product-info .small-btn,
+.product-info .detail-btn {
+    min-height: 48px;
+    white-space: nowrap;
+}
+
+.product-info {
+    min-width: 0;
+}
+
+.product-card {
+    min-width: 0;
+}
+
+
+/* Keranjang belanja */
+#keranjang {
+    margin: 50px auto;
+    max-width: 750px;
+    background-color: transparent;
+    padding: 40px 20px;
+    text-align: center;
+    box-shadow: none;
+}
+
+#keranjang h2 {
+    font-size: 32px;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+#keranjang p {
+    color: #96796c;
+}
+
+/* Isi keranjang */
+#cart-items {
+    max-width: 600px;
+    margin: 35px auto 20px;
+    padding: 30px 20px;
+    background: #ffffff;
+    border: 1px solid #f2dfd2;
+    border-radius: 22px;
+    color: #43291f;
+    font-size: 16px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(80, 45, 25, 0.07);
+}
+
+#cart-items h3 {
+    font-size: 21px;
+    margin-bottom: 8px;
+    color: #43291f;
+}
+
+#cart-items p {
+    margin: 7px 0;
+    color: #80685d;
+}
+
+/* Tombol jumlah */
+#cart-items button {
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+#cart-items button:not(:last-child) {
+    background: #ffead9;
+    color: #d64e25;
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    font-size: 19px;
+}
+
+#cart-items button:not(:last-child):hover {
+    background: #d64e25;
+    color: white;
+}
+
+/* Tombol hapus */
+#cart-items button:last-child {
+    background: #fff0ed;
+    color: #d64e25;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+#cart-items button:last-child:hover {
+    background: #d64e25;
+    color: white;
+}
+
+/* Total harga */
+#total-harga {
+    margin: 25px auto;
+    color: #d64e25;
+    font-size: 25px;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Tombol checkout */
+
+/* TOMBOL CHECKOUT */
+#keranjang .btn {
+    display: block;
+    width: 280px;
+    max-width: 100%;
+    margin: 25px auto 0;
+    padding: 16px 25px;
+    border-radius: 35px;
+    background: linear-gradient(135deg, #e45b2d, #c94320);
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 6px 15px rgba(214, 78, 37, 0.22);
+    transition: all 0.3s ease;
+}
+
+#keranjang .btn:hover {
+    background: linear-gradient(135deg, #c94320, #a93419);
+    transform: translateY(-3px);
+    box-shadow: 0 9px 20px rgba(214, 78, 37, 0.3);
+}
+
+
+/* FORM CHECKOUT MAKARONIÉ */
+.checkout-box {
+    display: none;
+    max-width: 650px;
+    margin: 40px auto;
+    padding: 40px;
+    background: #ffffff;
+    border: 1px solid #f2dfd2;
+    border-radius: 25px;
+    box-shadow: 0 10px 30px rgba(80, 45, 25, 0.09);
+}
+
+.checkout-box h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #d64e25;
+    font-size: 28px;
+}
+
+#form-pesanan {
+    display: flex;
+    flex-direction: column;
+}
+
+#form-pesanan label {
+    font-size: 14px;
+    font-weight: bold;
+    margin: 15px 0 8px;
+    color: #43291f;
+}
+
+#form-pesanan input,
+#form-pesanan textarea,
+#form-pesanan select {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #ead8cc;
+    border-radius: 12px;
+    background: #fffaf7;
+    outline: none;
+    font-size: 14px;
+    color: #43291f;
+    transition: 0.2s ease;
+}
+
+#form-pesanan input:focus,
+#form-pesanan textarea:focus,
+#form-pesanan select:focus {
+    border-color: #d64e25;
+    box-shadow: 0 0 0 3px rgba(214, 78, 37, 0.10);
+}
+
+#form-pesanan textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+#form-pesanan .btn {
+    margin-top: 25px;
+    padding: 15px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    transition: 0.3s ease;
+}
+
+/* Tampilan HP */
+@media (max-width: 600px) {
+    .checkout-box {
+        padding: 25px 18px;
+        margin: 25px 12px;
+    }
+
+    .checkout-box h2 {
+        font-size: 23px;
+    }
+}
+
+
+/* Tentang kami */
+.about {
+    background-color: #ffeadc;
+    text-align: center;
+    padding: 85px 15%;
+}
+
+.about h2 {
+    color: #d64e25;
+    margin-bottom: 25px;
+}
+
+.about p {
+    max-width: 750px;
+    margin: auto;
+    font-size: 16px;
+    line-height: 2;
+    color: #6d5550;
+}
+
+/* Footer */
+footer {
+    background-color: #43291f;
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+footer p {
+    font-size: 14px;
+    margin: 5px;
+    color: #f9e4d8;
+}
+
+/* Detail produk */
+.detail-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(45, 29, 28, 0.6);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.detail-box {
+    width: 100%;
+    max-width: 430px;
+    background-color: white;
+    padding: 35px;
+    border-radius: 25px;
+    text-align: center;
+}
+
+.detail-box h2 {
+    color: #d64e25;
+    margin-bottom: 15px;
+}
+
+#detail-price {
+    color: #d64e25;
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+}
+
+#detail-description {
+    color: #6d5550;
+    font-size: 14px;
+    margin-bottom: 25px;
+}
+
+.close-detail {
+    padding: 11px 30px;
+    background-color: #d64e25;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.close-detail:hover {
+    background-color: #a93c1d;
+}
+
+
+/* Membuat tombol produk sejajar */
+.product-info {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 10px;
+}
+
+/* Nama, deskripsi, dan harga memenuhi lebar kartu */
+.product-info h3,
+.product-info p,
+.product-info .price {
+    grid-column: 1 / -1;
+}
+
+/* Ukuran kedua tombol */
+.product-info .small-btn,
+.product-info .detail-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0;
+    padding: 10px 5px;
+    font-size: 12px;
+    white-space: normal;
+    border-radius: 25px;
+}
+
+/* VALIDASI FORM CHECKOUT */
+
+.error-message {
+    display: block;
+    color: #e53935;
+    font-size: 13px;
+    margin-top: 5px;
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.error-message:empty {
+    display: none;
+}
+
+.input-error {
+    border: 1px solid #e53935 !important;
+    background-color: #fff8f8;
+}
+
+.input-success {
+    border: 1px solid #28a745 !important;
+}
+
+/* PESAN SUKSES CHECKOUT */
+.success-message {
+    display: none;
+    background-color: #e8f5e9;
+    color: #2e7d32;
+    border: 1px solid #81c784;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* TOMBOL LOGIN NAVBAR */
+nav .nav-login {
+    background-color: #d64e25;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    transition: background-color 0.3s ease;
+}
+
+nav .nav-login:hover {
+    background-color: #a93c1d;
+    color: white;
+}
+/* TOMBOL RIWAYAT PESANAN */
+nav .nav-history {
+    background-color: #d64e25;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    text-decoration: none;
+    transition: background-color 0.3s ease;
+}
+
+nav .nav-history:hover {
+    background-color: #a93c1d;
+    color: white;
+}
+
+/* PEMBAYARAN ONLINE */
+.payment-online {
+    margin-top: 10px;
+    margin-bottom: 15px;
+}
+
+.payment-info {
+    background: #fff8f1;
+    border: 2px solid #e9a16f;
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.payment-info strong {
+    display: block;
+    color: #9b481f;
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.payment-info p {
+    color: #666;
+    margin-bottom: 10px;
+}
+
+.payment-info span {
+    display: inline-block;
+    background: #f5dfcf;
+    color: #85401e;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+/* NOTIFIKASI TAMBAH KERANJANG */
+.cart-notification {
+    position: fixed;
+    top: 25px;
+    right: 25px;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fffaf5;
+    border: 1px solid #e9a16f;
+    border-left: 5px solid #d94b26;
+    border-radius: 12px;
+    padding: 16px 22px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
+
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(30px);
+    transition: all 0.3s ease;
+}
+
+.cart-notification.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+}
+
+.notification-icon {
+    background: #d94b26;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.cart-notification strong {
+    color: #9b481f;
+    display: block;
+}
+
+.cart-notification p {
+    color: #666;
+    margin: 4px 0 0;
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+    .cart-notification {
+        top: 15px;
+        right: 12px;
+        left: 12px;
+    }
+}
+
+
+/* DESAIN BARU KARTU KERANJANG */
+.cart-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    text-align: left;
+    padding: 25px;
+    margin-bottom: 15px;
+    background: #fffaf5;
+    border: 1px solid #f2dfd2;
+    border-radius: 18px;
+    transition: 0.3s ease;
+}
+
+.cart-card:hover {
+    box-shadow: 0 6px 18px rgba(80, 45, 25, 0.08);
+}
+
+.cart-product-info h3 {
+    color: #43291f;
+    font-size: 20px;
+    margin-bottom: 8px;
+}
+
+.cart-product-info p {
+    color: #80685d;
+    margin: 5px 0;
+}
+
+.cart-product-info .cart-subtotal {
+    color: #d64e25;
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+.cart-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.quantity-control {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.quantity-control strong {
+    min-width: 20px;
+    text-align: center;
+}
+
+.quantity-control .cart-action {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #ffead9;
+    color: #d64e25;
+    font-size: 20px;
+}
+
+.quantity-control .cart-action:hover {
+    background: #d64e25;
+    color: white;
+}
+
+.cart-controls .delete-btn {
+    background: #fff0ed;
+    color: #d64e25;
+    padding: 10px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+.cart-controls .delete-btn:hover {
+    background: #d64e25;
+    color: white;
+}
+
+/* Tampilan HP */
+@media (max-width: 600px) {
+    .cart-card {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+    }
+
+    .cart-controls {
+        flex-direction: row;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+}
+
+/* TAB KATEGORI PRODUK */
+.category-tabs {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.category-tab {
+    background: white;
+    color: #d64e25;
+    border: 2px solid #d64e25;
+    padding: 12px 25px;
+    border-radius: 25px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.category-tab.active,
+.category-tab:hover {
+    background: #d64e25;
+    color: white;
+}
+
+.category-content {
+    display: none;
+}
+
+.category-content.active {
+    display: block;
+}
+
+/* ==================================
+   KATEGORI MENU
+================================== */
+
+.category-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 30px 0;
+}
+
+.category-tab {
+    padding: 12px 24px;
+    border: 2px solid #e88b35;
+    border-radius: 30px;
+    background: white;
+    color: #b96320;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.category-tab:hover,
+.category-tab.active {
+    background: #e88b35;
+    color: white;
+}
+
+.category-tab:focus {
+    outline: none;
+}
+
+/* Kartu produk */
+.product-card {
+    transition: 0.3s ease;
+}
+
+/* ==================================
+   FOTO PRODUK MAKARONIE
+================================== */
+
+.product-card {
+    overflow: hidden;
+    border-radius: 15px;
+}
+
+.product-image {
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    display: block;
+    padding: 10px;
+    background: #fffaf3;
+}
+
+.product-info {
+    padding: 18px;
+}
+
+.product-info h3 {
+    color: #a95720;
+    margin-bottom: 10px;
+}
+
+.product-info p {
+    line-height: 1.6;
+}
+
+/* Pilihan tambahan daun jeruk */
+
+.addon-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.addon-option input {
+    accent-color: #e88b35;
+    width: 17px;
+    height: 17px;
+}
+
+/* ==================================
+   PERBAIKAN LEBAR HALAMAN
+   ================================== */
+
+html,
+body {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+}
+
+body {
+    overflow-x: hidden;
+}
+
+header,
+.hero,
+.section,
+footer {
+    width: 100%;
+}
+
+/* Tata letak produk responsif */
+.products {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Penyesuaian untuk tablet dan HP */
+@media (max-width: 900px) {
+    .products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    header {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    nav {
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+}
+
+@media (max-width: 600px) {
+    .products {
+        grid-template-columns: 1fr;
+    }
+
+    .hero {
+        flex-direction: column;
+        padding: 50px 6%;
+    }
+
+    .hero-text {
+        width: 100%;
+        max-width: none;
+    }
+
+    .hero-text h1 {
+        font-size: 36px;
+    }
+
+    .hero img {
+        width: 100%;
+        height: auto;
+        max-height: 320px;
+    }
+
+    .section {
+        padding: 55px 6%;
+    }
+
+    header {
+        padding: 16px 6%;
+    }
+
+    nav {
+        width: 100%;
+    }
+}
+
