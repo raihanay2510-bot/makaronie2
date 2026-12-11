@@ -94,19 +94,24 @@ class CartController extends Controller
             ->where('user_id', $userId)
             ->orderBy('id')
             ->get()
-            ->map(fn ($item) => [
-                'id'           => $item->id,
-                'variant_id'   => $item->product_variant_id,
-                'product_id'   => $item->variant->product->id,
-                'product_name' => $item->variant->product->name,
-                'flavor'       => $item->variant->flavor,
-                'image'        => $item->variant->product->image,
-                'price'        => $item->variant->product->price,
-                'weight'       => $item->variant->product->weight,
-                'stock'        => $item->variant->stock,
-                'quantity'     => $item->quantity,
-                'subtotal'     => $item->variant->product->price * $item->quantity,
-            ]);
+            ->map(function ($item) {
+                // Harga rasa kalau diisi, kalau tidak harga dasar produk
+                $price = $item->variant->unitPrice();
+
+                return [
+                    'id'           => $item->id,
+                    'variant_id'   => $item->product_variant_id,
+                    'product_id'   => $item->variant->product->id,
+                    'product_name' => $item->variant->product->name,
+                    'flavor'       => $item->variant->flavor,
+                    'image'        => $item->variant->product->image,
+                    'price'        => $price,
+                    'weight'       => $item->variant->product->weight,
+                    'stock'        => $item->variant->stock,
+                    'quantity'     => $item->quantity,
+                    'subtotal'     => $price * $item->quantity,
+                ];
+            });
 
         return [
             'items'          => $items->values(),

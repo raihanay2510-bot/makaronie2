@@ -1,4 +1,3 @@
-
 * {
     margin: 0;
     padding: 0;
@@ -55,6 +54,36 @@ nav .nav-cart {
     padding: 12px 20px;
     border-radius: 30px;
     color: #d64e25;
+}
+
+/* Urutan menu kanan: Halo, Dashboard Admin, Keranjang, Logout */
+#nav-auth {
+    display: contents;
+}
+
+nav .nav-hello {
+    order: 1;
+    color: #43291f;
+}
+
+nav .nav-admin {
+    order: 2;
+}
+
+nav .nav-login-btn {
+    order: 2;
+}
+
+nav .nav-pw {
+    order: 2;
+}
+
+nav .nav-cart {
+    order: 3;
+}
+
+nav .nav-logout {
+    order: 4;
 }
 
 /* Bagian halaman utama */
@@ -283,37 +312,6 @@ nav .nav-cart {
     min-width: 0;
 }
 
-/* Susunan tombol produk */
-.product-info .small-btn,
-.product-info .detail-btn {
-    min-height: 48px;
-    white-space: nowrap;
-}
-
-.product-info {
-    min-width: 0;
-}
-
-.product-card {
-    min-width: 0;
-}
-
-
-/* Susunan tombol produk */
-.product-info .small-btn,
-.product-info .detail-btn {
-    min-height: 48px;
-    white-space: nowrap;
-}
-
-.product-info {
-    min-width: 0;
-}
-
-.product-card {
-    min-width: 0;
-}
-
 
 /* Keranjang belanja */
 #keranjang {
@@ -404,8 +402,6 @@ nav .nav-cart {
     font-weight: bold;
     text-align: center;
 }
-
-/* Tombol checkout */
 
 /* TOMBOL CHECKOUT */
 #keranjang .btn {
@@ -1086,3 +1082,5 @@ footer {
     }
 }
 
+/* Status pesanan: menunggu pengembalian dana */
+.mk-refund_pending { background:#fff1d6; color:#a86400; }

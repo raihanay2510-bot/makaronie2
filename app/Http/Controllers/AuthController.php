@@ -113,11 +113,23 @@ class AuthController extends Controller
     {
         $data = $request->validate(['email' => 'required|email']);
 
-        Password::sendResetLink($data);
+        $status = Password::sendResetLink($data);
 
-        return response()->json([
+        $response = [
             'message' => 'Jika email terdaftar, tautan untuk mengatur ulang password sudah dikirim',
-        ]);
+        ];
+
+        // MODE PENGUJIAN LOKAL SAJA: kirim tautan reset di respons supaya popup langsung terbuka.
+        // Aktif hanya jika APP_ENV=local DAN DEV_SHOW_RESET_LINK=true di .env.
+        if (
+            app()->environment('local')
+            && config('makaronie.dev_show_reset_link')
+            && $status === Password::RESET_LINK_SENT
+        ) {
+            $response['dev_reset_url'] = $request->attributes->get('dev_reset_url');
+        }
+
+        return response()->json($response);
     }
 
     // Atur ulang password memakai token dari tautan email

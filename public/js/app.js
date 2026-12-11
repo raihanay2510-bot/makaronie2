@@ -40,7 +40,8 @@ function firstError(data) {
     return null;
 }
 
-async function api(path, method = "GET", body = null) {
+// silent = true: dipakai untuk pemuatan otomatis saat halaman dibuka (tanpa memunculkan popup login)
+async function api(path, method = "GET", body = null, silent = false) {
     const headers = { Accept: "application/json" };
     if (body) headers["Content-Type"] = "application/json";
     if (token) headers["Authorization"] = "Bearer " + token;
@@ -58,7 +59,7 @@ async function api(path, method = "GET", body = null) {
 
     if (response.status === 401 && token) {
         clearAuth();
-        openAuth("login");
+        if (!silent) openAuth("login");
     }
 
     if (!response.ok) {
@@ -69,7 +70,7 @@ async function api(path, method = "GET", body = null) {
 }
 
 // ==================================
-// LOGIN, DAFTAR, LOGOUT
+// LOGIN, DAFTAR, LUPA PASSWORD, LOGOUT
 // ==================================
 function saveAuth(data) {
     token = data.token;
@@ -94,23 +95,63 @@ function renderNav() {
     const nav = $("nav-auth");
 
     if (token && currentUser) {
+        // Tombol menuju dashboard admin, hanya muncul untuk akun admin
+        const adminLink =
+            currentUser.role === "admin"
+                ? '<a href="/admin" class="mk-link nav-admin">Dashboard Admin</a>'
+                : "";
+
         nav.innerHTML =
-            "Halo, " + esc(currentUser.name) +
-            ' <button class="mk-link" onclick="logout()">Logout</button>';
+            '<span class="nav-hello">Halo, ' + esc(currentUser.name) + "</span>" +
+            adminLink +
+            '<button class="mk-link nav-pw" onclick="openPw()">Ganti Password</button>' +
+            '<button class="mk-link nav-logout" onclick="logout()">Logout</button>';
     } else {
-        nav.innerHTML = '<button class="mk-link" onclick="openAuth(\'login\')">Login</button>';
+        nav.innerHTML = '<button class="mk-link nav-login-btn" onclick="openAuth(\'login\')">Login</button>';
     }
 }
 
+// mode: "login" | "register" | "forgot" | "reset"
 function openAuth(mode) {
     authMode = mode;
+    const isLogin = mode === "login";
     const isRegister = mode === "register";
+    const isForgot = mode === "forgot";
+    const isReset = mode === "reset";
 
-    $("auth-title").textContent = isRegister ? "Daftar Akun" : "Masuk";
-    $("auth-submit").textContent = isRegister ? "Daftar" : "Masuk";
+    $("auth-title").textContent = isRegister
+        ? "Daftar Akun"
+        : isForgot
+        ? "Lupa Password"
+        : isReset
+        ? "Reset Password"
+        : "Masuk";
+
+    $("auth-submit").textContent = isRegister
+        ? "Daftar"
+        : isForgot
+        ? "Kirim Kode Reset"
+        : isReset
+        ? "Simpan Password Baru"
+        : "Masuk";
+
     $("auth-register-fields").style.display = isRegister ? "block" : "none";
-    $("auth-switch-text").textContent = isRegister ? "Sudah punya akun?" : "Belum punya akun?";
-    $("auth-switch").textContent = isRegister ? "Masuk" : "Daftar";
+    $("auth-confirm-box").style.display = isReset ? "block" : "none";
+    $("auth-password-label").textContent = isReset ? "Password baru" : "Password";
+    $("auth-info").textContent = "";
+    $("auth-password-box").style.display = isForgot ? "none" : "block";
+    $("auth-forgot-row").style.display = isLogin ? "block" : "none";
+
+    $("auth-password").placeholder = isReset ? "Password baru (minimal 8 karakter)" : "Minimal 8 karakter";
+    $("auth-password").autocomplete = isLogin ? "current-password" : "new-password";
+
+    $("auth-switch-text").textContent = isRegister
+        ? "Sudah punya akun?"
+        : isForgot || isReset
+        ? "Ingat password?"
+        : "Belum punya akun?";
+    $("auth-switch").textContent = isLogin ? "Daftar" : "Masuk";
+
     $("auth-error").textContent = "";
     $("auth-modal").classList.add("show");
 }
@@ -131,6 +172,47 @@ async function submitAuth() {
 
     try {
         let data;
+
+        // Minta kode reset lewat email
+        if (authMode === "forgot") {
+            const res = await api("/forgot-password", "POST", {
+                email: $("auth-email").value.trim(),
+            });
+            // Mode pengujian lokal: backend ikut mengirim tautan reset, jadi form langsung dibuka
+            if (res.dev_reset_url) {
+                const link = new URL(res.dev_reset_url);
+                const emailFromLink = link.searchParams.get("email") || $("auth-email").value;
+                openAuth("reset");
+                $("auth-token").value = link.searchParams.get("token") || "";
+                $("auth-email").value = emailFromLink;
+                return;
+            }
+
+            $("auth-info").textContent =
+                "Tautan reset sudah dikirim ke emailmu. Buka tautan itu untuk membuat password baru.";
+            $("auth-submit").textContent = "Kirim Ulang";
+            return;
+        }
+
+        // Simpan password baru memakai kode reset
+        if (authMode === "reset") {
+            const pass = $("auth-password").value;
+            if (pass !== $("auth-password2").value) {
+                throw new Error("Konfirmasi password tidak sama.");
+            }
+            const res = await api("/reset-password", "POST", {
+                email: $("auth-email").value.trim(),
+                token: $("auth-token").value,
+                password: pass,
+                password_confirmation: $("auth-password2").value,
+            });
+            toast(res.message || "Password berhasil diubah. Silakan masuk.");
+            $("auth-password").value = "";
+            $("auth-token").value = "";
+            $("auth-password2").value = "";
+            openAuth("login");
+            return;
+        }
 
         if (authMode === "register") {
             data = await api("/register", "POST", {
@@ -182,7 +264,7 @@ async function logout() {
 async function loadCart() {
     if (!token) return;
     try {
-        cartData = await api("/cart");
+        cartData = await api("/cart", "GET", null, true);
         renderCart();
     } catch (e) {}
 }
@@ -373,13 +455,38 @@ async function submitOrder() {
 // ==================================
 // FILTER KATEGORI PRODUK
 // ==================================
+let currentCategory = "";
+
 function showCategory(category, button) {
+    currentCategory = category;
+    document.querySelectorAll(".category-tab").forEach((tab) => tab.classList.remove("active"));
+    if (button) button.classList.add("active");
+    applyProductFilter();
+}
+
+// Kolom pencarian kosong -> tampilkan sesuai tab kategori.
+// Kolom pencarian terisi -> cari di semua kategori.
+function applyProductFilter() {
+    const input = $("product-search");
+    const keyword = input ? input.value.trim().toLowerCase() : "";
+    let visible = 0;
+
     document.querySelectorAll(".product-card").forEach((card) => {
-        card.style.display = card.dataset.category === category ? "" : "none";
+        const show = keyword
+            ? (card.dataset.search || "").includes(keyword)
+            : card.dataset.category === currentCategory;
+
+        card.style.display = show ? "" : "none";
+        if (show) visible++;
     });
 
-    document.querySelectorAll(".category-tab").forEach((tab) => tab.classList.remove("active"));
-    button.classList.add("active");
+    // Saat mencari, tab kategori tidak dipakai (sorotannya dilepas)
+    document.querySelectorAll(".category-tab").forEach((tab) => {
+        tab.classList.toggle("active", !keyword && tab.dataset.category === currentCategory);
+    });
+
+    const empty = $("product-empty");
+    if (empty) empty.style.display = visible === 0 && document.querySelector(".product-card") ? "" : "none";
 }
 
 // ==================================
@@ -387,12 +494,21 @@ function showCategory(category, button) {
 // ==================================
 document.addEventListener("DOMContentLoaded", function () {
     const firstTab = document.querySelector(".category-tab");
-    if (firstTab) showCategory("Bantet", firstTab);
+    if (firstTab) showCategory(firstTab.dataset.category, firstTab);
 
     renderNav();
     renderCart();
     loadCart();
     loadOrders();
+
+    // Dibuka dari tautan reset password di email: isi token dan email otomatis
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("reset_token")) {
+        openAuth("reset");
+        $("auth-token").value = params.get("reset_token");
+        $("auth-email").value = params.get("email") || "";
+        history.replaceState(null, "", window.location.pathname);
+    }
 });
 
 // ==================================
@@ -406,11 +522,14 @@ const ORDER_STATUS = {
     cancelled: "Dibatalkan",
     canceled: "Dibatalkan",
     expired: "Kedaluwarsa",
+    refund_pending: "Menunggu pengembalian dana",
     refunded: "Dikembalikan",
 };
 
+// Nilai status pengiriman harus sama dengan backend: not_shipped, packed, shipped, delivered
 const SHIPPING_STATUS = {
     not_shipped: "Belum dikirim",
+    packed: "Disiapkan",
     processing: "Disiapkan",
     shipped: "Sedang dikirim",
     delivered: "Sudah tiba",
@@ -419,19 +538,28 @@ const SHIPPING_STATUS = {
 
 const label = (map, value) => map[value] || value || "-";
 
-async function loadOrders() {
+let ordersPage = 1;
+
+async function loadOrders(page = ordersPage) {
     if (!token) {
         renderOrders(null);
         return;
     }
 
     try {
-        const data = await api("/orders");
-        renderOrders(data.data || []);
+        const data = await api("/orders?page=" + page, "GET", null, true);
+
+        // Kalau halaman ini kosong (misalnya pesanan terakhir di halaman itu sudah tidak ada), mundur satu halaman
+        if (!(data.data || []).length && page > 1) {
+            return loadOrders(page - 1);
+        }
+
+        ordersPage = data.current_page || page;
+        renderOrders(data.data || [], data);
     } catch (e) {}
 }
 
-function renderOrders(orders) {
+function renderOrders(orders, meta) {
     const box = $("orders-list");
     if (!box) return;
 
@@ -445,6 +573,16 @@ function renderOrders(orders) {
         return;
     }
 
+    const lastPage = meta && meta.last_page ? meta.last_page : 1;
+    const pager =
+        lastPage > 1
+            ? `<div class="mk-row" style="justify-content:center;align-items:center;max-width:560px;margin:0 auto">
+                <button class="mk-ghost" ${ordersPage <= 1 ? "disabled" : ""} onclick="loadOrders(${ordersPage - 1})">&larr; Sebelumnya</button>
+                <span>Halaman ${ordersPage} dari ${lastPage}</span>
+                <button class="mk-ghost" ${ordersPage >= lastPage ? "disabled" : ""} onclick="loadOrders(${ordersPage + 1})">Berikutnya &rarr;</button>
+            </div>`
+            : "";
+
     box.innerHTML = orders
         .map((o) => {
             const date = new Date(o.created_at).toLocaleDateString("id-ID", {
@@ -454,8 +592,6 @@ function renderOrders(orders) {
             const items = (o.items || [])
                 .map((i) => `<li>${esc(i.product_name)} (${esc(i.flavor)}) &times; ${i.quantity} &mdash; ${rp(i.subtotal)}</li>`)
                 .join("");
-
-            const resi = o.tracking_number || o.resi || o.tracking_code;
 
             let buttons = "";
             if (o.status === "pending") {
@@ -476,11 +612,11 @@ function renderOrders(orders) {
                 <small>${date} &middot; Kurir: ${esc(o.courier)}</small>
                 <ul>${items}</ul>
                 <p>Ongkir ${rp(o.shipping_cost)} &middot; <strong>Total ${rp(o.total)}</strong></p>
-                <p>Pengiriman: ${esc(label(SHIPPING_STATUS, o.shipping_status))}${resi ? " &middot; Resi: " + esc(resi) : ""}</p>
+                <p>Pengiriman: ${esc(label(SHIPPING_STATUS, o.shipping_status))}</p>
                 ${buttons ? `<div class="mk-row">${buttons}</div>` : ""}
             </div>`;
         })
-        .join("");
+        .join("") + pager;
 }
 
 function loadSnap(clientKey, sandbox) {
@@ -558,5 +694,48 @@ async function receiveOrder(orderId) {
         loadOrders();
     } catch (error) {
         toast(error.message, true);
+    }
+}
+
+// ==================================
+// GANTI PASSWORD (pengguna yang sudah login)
+// ==================================
+function openPw() {
+    ["pw-current", "pw-new", "pw-new2"].forEach((id) => ($(id).value = ""));
+    $("pw-error").textContent = "";
+    $("pw-modal").classList.add("show");
+}
+
+function closePw() {
+    $("pw-modal").classList.remove("show");
+}
+
+async function submitPw() {
+    const error = $("pw-error");
+    error.textContent = "";
+
+    const newPass = $("pw-new").value;
+
+    if (newPass !== $("pw-new2").value) {
+        error.textContent = "Konfirmasi password tidak sama.";
+        return;
+    }
+
+    const button = $("pw-submit");
+    button.disabled = true;
+
+    try {
+        const res = await api("/profile/password", "PUT", {
+            current_password: $("pw-current").value,
+            password: newPass,
+            password_confirmation: $("pw-new2").value,
+        });
+
+        closePw();
+        toast(res.message || "Password berhasil diubah.");
+    } catch (e) {
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
     }
 }

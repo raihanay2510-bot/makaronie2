@@ -30,7 +30,7 @@ Route::post('/midtrans/notification', [PaymentController::class, 'notification']
 // Harus login
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'me']);
-        Route::put('/profile', [AuthController::class, 'updateProfile']);
+    Route::put('/profile', [AuthController::class, 'updateProfile']);
     Route::put('/profile/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
     Route::post('/logout', [AuthController::class, 'logout']);
 
@@ -81,8 +81,9 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::post('/products/{product}', [AdminCatalogController::class, 'updateProduct']);
     Route::delete('/products/{product}', [AdminCatalogController::class, 'destroyProduct']);
 
-    // Rasa dan stok
+    // Rasa dan stok (POST dipakai dashboard supaya unggahan foto terbaca)
     Route::post('/products/{product}/variants', [AdminCatalogController::class, 'storeVariant']);
+    Route::post('/variants/{variant}', [AdminCatalogController::class, 'updateVariant']);
     Route::put('/variants/{variant}', [AdminCatalogController::class, 'updateVariant']);
     Route::delete('/variants/{variant}', [AdminCatalogController::class, 'destroyVariant']);
 });

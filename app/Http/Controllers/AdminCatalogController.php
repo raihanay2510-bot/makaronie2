@@ -61,7 +61,7 @@ class AdminCatalogController extends Controller
             ->when($request->query('search'), fn ($q, $s) => $q->where('name', 'like', "%{$s}%"))
             ->when($request->query('category_id'), fn ($q, $id) => $q->where('category_id', $id))
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(100);
 
         return response()->json($products);
     }
@@ -121,6 +121,11 @@ class AdminCatalogController extends Controller
             Storage::disk('public')->delete($product->image);
         }
 
+        // Foto rasa unggahan admin ikut dihapus dari storage
+        foreach ($product->variants as $variant) {
+            $this->deleteVariantImage($variant);
+        }
+
         // Rasa ikut terhapus. Riwayat pesanan tetap utuh karena nama dan harganya sudah disalin.
         $product->delete();
 
@@ -129,6 +134,7 @@ class AdminCatalogController extends Controller
 
     // ===== Rasa dan stok =====
 
+    // Dikirim sebagai multipart/form-data (FormData) kalau ada foto
     public function storeVariant(Request $request, Product $product)
     {
         $data = $request->validate([
@@ -136,17 +142,28 @@ class AdminCatalogController extends Controller
                 'required', 'string', 'max:100',
                 Rule::unique('product_variants', 'flavor')->where('product_id', $product->id),
             ],
+            'price' => 'nullable|integer|min:0',
             'stock' => 'nullable|integer|min:0',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
-        $variant = $product->variants()->create([
+        $attributes = [
             'flavor' => $data['flavor'],
+            'price'  => $data['price'] ?? null,
             'stock'  => $data['stock'] ?? 0,
-        ]);
+        ];
+
+        if ($request->hasFile('image')) {
+            $attributes['image'] = $request->file('image')->store('variants', 'public');
+        }
+
+        $variant = $product->variants()->create($attributes);
 
         return response()->json($variant, 201);
     }
 
+    // Diubah lewat POST (bukan PUT) supaya unggahan foto terbaca.
+    // Kirim remove_image=1 untuk menghapus foto rasa.
     public function updateVariant(Request $request, ProductVariant $variant)
     {
         $data = $request->validate([
@@ -156,19 +173,44 @@ class AdminCatalogController extends Controller
                     ->where('product_id', $variant->product_id)
                     ->ignore($variant->id),
             ],
-            'stock' => 'sometimes|required|integer|min:0',
+            'price'        => 'sometimes|nullable|integer|min:0',
+            'stock'        => 'sometimes|required|integer|min:0',
+            'image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'remove_image' => 'nullable|boolean',
         ]);
 
-        $variant->update($data);
+        // price kosong = kembali memakai harga dasar produk
+        $attributes = collect($data)->only(['flavor', 'price', 'stock'])->all();
 
-        return response()->json($variant);
+        if ($request->hasFile('image')) {
+            $this->deleteVariantImage($variant);
+            $attributes['image'] = $request->file('image')->store('variants', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteVariantImage($variant);
+            $attributes['image'] = null;
+        }
+
+        $variant->update($attributes);
+
+        return response()->json($variant->fresh());
     }
 
     public function destroyVariant(ProductVariant $variant)
     {
+        $this->deleteVariantImage($variant);
+
         $variant->delete();
 
         return response()->json(['message' => 'Rasa dihapus']);
+    }
+
+    // Hapus file foto rasa, hanya kalau itu unggahan admin (folder storage "variants/").
+    // Foto lama di folder public/images tidak disentuh.
+    private function deleteVariantImage(ProductVariant $variant): void
+    {
+        if ($variant->image && str_starts_with($variant->image, 'variants/')) {
+            Storage::disk('public')->delete($variant->image);
+        }
     }
 
     // Buang kolom yang tidak boleh kosong supaya memakai nilai bawaan database
