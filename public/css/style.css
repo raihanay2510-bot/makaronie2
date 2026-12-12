@@ -248,8 +248,12 @@ nav .nav-logout {
     color: #927d73;
     line-height: 1.7;
 
-    min-height: 75px;
-    margin-bottom: 18px;
+    margin-bottom: 12px;
+}
+
+/* Hanya deskripsi yang diberi tinggi minimal, supaya kartu sejajar tanpa terlalu tinggi */
+.product-info .product-desc {
+    min-height: 56px;
 }
 
 /* Harga */
@@ -366,33 +370,7 @@ nav .nav-logout {
     transition: 0.2s ease;
 }
 
-#cart-items button:not(:last-child) {
-    background: #ffead9;
-    color: #d64e25;
-    border-radius: 50%;
-    width: 38px;
-    height: 38px;
-    font-size: 19px;
-}
-
-#cart-items button:not(:last-child):hover {
-    background: #d64e25;
-    color: white;
-}
-
-/* Tombol hapus */
-#cart-items button:last-child {
-    background: #fff0ed;
-    color: #d64e25;
-    padding: 10px 20px;
-    border-radius: 20px;
-    font-size: 13px;
-}
-
-#cart-items button:last-child:hover {
-    background: #d64e25;
-    color: white;
-}
+/* Bentuk tombol + dan − serta Hapus diatur di bagian "DESAIN BARU KARTU KERANJANG" di bawah */
 
 /* Total harga */
 #total-harga {
@@ -960,7 +938,7 @@ nav .nav-history:hover {
     border-radius: 15px;
 }
 
-.product-image {
+.product-card .product-image {
     width: 100%;
     height: 220px;
     object-fit: contain;

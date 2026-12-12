@@ -155,7 +155,7 @@
 
                         <p>Varian: {{ $variant->flavor }}</p>
 
-                        <p>{{ $product->description }}</p>
+                        <p class="product-desc">{{ $product->description }}</p>
 
                         <div class="price">
                             Rp{{ number_format($variant->price ?? $product->price, 0, ',', '.') }}
