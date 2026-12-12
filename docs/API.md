@@ -46,9 +46,15 @@ password baru ke `/reset-password`. Di lingkungan pengembangan email ditulis ke
 Parameter `/products`: `search` (nama, deskripsi, rasa), `category_id`, `min_price`, `max_price`,
 `sort` (`name`, `price_asc`, `price_desc`, `newest`), `page`. `sort` yang tidak dikenal ditolak 422.
 
-Isi satu produk: `id`, `name`, `description`, `price`, `weight`, `image_url`
-(null kalau belum ada foto), `category`, `variants` (daftar `{id, flavor, stock}`),
-dan `total_stock`. Daftar produk dibungkus paginasi: data ada di `data`,
+Isi satu produk: `id`, `name`, `description`, `price` (harga dasar), `weight`, `image_url`
+(null kalau belum ada foto), `category`, `variants`, dan `total_stock`.
+Tiap rasa di `variants`: `id`, `flavor`, `price`, `stock`, `image`, `image_url`.
+
+Harga rasa: kalau `price` pada rasa berisi angka, itu harga yang dipakai untuk rasa tersebut.
+Kalau `null`, rasa memakai `price` milik produk. Keranjang dan pesanan selalu memakai harga yang
+sudah ditentukan dengan aturan ini.
+
+Daftar produk dibungkus paginasi: data ada di `data`,
 informasi halaman di `current_page`, `last_page`, `total`.
 
 ## 3. Keranjang (login)
@@ -62,6 +68,7 @@ informasi halaman di `current_page`, `last_page`, `total`.
 
 Balasan: `items` (tiap item: `id`, `variant_id`, `product_name`, `flavor`, `image`,
 `price`, `quantity`, `stock`, `subtotal`), `total_quantity`, `total_weight`, `total_price`.
+`price` adalah harga yang dipakai (harga rasa, atau harga produk kalau harga rasa kosong).
 Jumlah melebihi stok ditolak dengan 422.
 
 ## 4. Checkout dan ongkir (login)
@@ -75,6 +82,7 @@ Isi `/checkout`: `recipient_name`, `phone`, `address`, `city`, `province`,
 `postal_code`, `courier_id` (dari `/shipping/options`).
 Balasan 201: pesanan (`id`, `order_number`, `subtotal`, `shipping_cost`, `total`,
 `status`, `items`). Stok berkurang dan keranjang dikosongkan otomatis.
+Harga tiap item dihitung ulang dari database saat checkout dan disalin ke pesanan.
 
 Ongkir dihitung dari berat total: `base_cost` untuk kilogram pertama, ditambah
 `cost_per_kg` untuk tiap kilogram berikutnya (berat dibulatkan ke atas ke kilogram).
@@ -86,6 +94,7 @@ Hanya kurir yang aktif yang muncul di pilihan.
 |---|---|---|
 | POST | `/orders/{id}/pay` | Mengembalikan `snap_token`, `redirect_url`, `client_key` |
 | POST | `/orders/{id}/sync` | Mengecek status ke Midtrans lalu memperbarui pesanan |
+| POST | `/midtrans/notification` | Dipanggil Midtrans (tanpa login, dijaga tanda tangan) |
 
 Cara pakai di halaman web:
 
@@ -113,7 +122,7 @@ otomatis berstatus `expired`, dan stoknya dikembalikan.
 
 | Metode | Alamat | Keterangan |
 |---|---|---|
-| GET | `/orders` | Riwayat pesanan sendiri, 10 per halaman |
+| GET | `/orders` | Riwayat pesanan sendiri, 10 per halaman (`page`) |
 | GET | `/orders/{id}` | Detail pesanan: `items`, `status`, `shipping_status`, `tracking_number` |
 | POST | `/orders/{id}/cancel` | Membatalkan pesanan yang masih menunggu pembayaran. Stok dikembalikan. Pesanan yang sudah dibayar ditolak (422) |
 | POST | `/orders/{id}/received` | Pelanggan mengonfirmasi pesanan diterima. Hanya untuk pesanan yang sudah dikirim (`shipped`). Hasilnya `delivered` |
@@ -154,15 +163,19 @@ Semua alamat diawali `/admin`.
 | PUT | `/admin/categories/{id}` | `name` |
 | DELETE | `/admin/categories/{id}` | Ditolak kalau masih punya produk |
 | GET | `/admin/products` | Semua produk termasuk nonaktif. Parameter: `search`, `category_id` |
-| POST | `/admin/products` | `category_id`, `name`, `description`, `price`, `weight`, `is_active`, `image` |
+| POST | `/admin/products` | `category_id`, `name`, `description`, `price` (harga dasar), `weight`, `is_active`, `image` |
 | POST | `/admin/products/{id}` | Ubah produk (isi bagian yang diubah saja) |
 | DELETE | `/admin/products/{id}` | Hapus produk |
-| POST | `/admin/products/{id}/variants` | `flavor`, `stock` |
-| PUT | `/admin/variants/{id}` | `flavor` dan atau `stock` |
+| POST | `/admin/products/{id}/variants` | Tambah rasa: `flavor`, `stock`, `price` (opsional), `image` (opsional) |
+| POST | `/admin/variants/{id}` | Ubah rasa: `flavor`, `stock`, `price`, `image`, `remove_image=1` (isi bagian yang diubah saja). Dipakai dashboard karena mendukung unggah foto |
+| PUT | `/admin/variants/{id}` | Sama seperti di atas, tanpa unggah foto |
 | DELETE | `/admin/variants/{id}` | Hapus rasa |
 
-Catatan untuk form produk:
+Catatan untuk form produk dan rasa:
 - Kalau mengirim foto, pakai `multipart/form-data` (FormData). Foto: jpg, jpeg, png,
   atau webp, maksimal 2 MB.
-- Mengubah produk memakai `POST` (bukan `PUT`) supaya unggahan foto terbaca.
+- Mengubah produk dan mengubah rasa dengan foto memakai `POST` (bukan `PUT`) supaya
+  unggahan foto terbaca.
 - Nilai `is_active` dikirim sebagai `1` atau `0` kalau memakai FormData.
+- `price` pada rasa: kirim angka untuk harga khusus rasa, atau kosongkan (string kosong)
+  untuk kembali memakai harga dasar produk.

@@ -1,110 +1,132 @@
-# Makaronie!! (Backend API)
+# Makaronié!! (Website Penjualan Camilan Makaroni)
 
-Backend website penjualan camilan makaroni siap makan. Pelanggan bisa melihat katalog,
-memilih rasa, berbelanja lewat keranjang, checkout, membayar lewat Midtrans, dan melihat
-riwayat serta status pesanan. Admin mengelola produk, kategori, rasa dan stok, pesanan,
-pembayaran, serta pengiriman (kurir, nomor resi, status).
+Makaronié!! adalah website penjualan camilan makaroni siap makan. Pelanggan dapat melihat katalog
+beserta pilihan rasa, berbelanja lewat keranjang, membayar melalui Midtrans, dan memantau status
+pesanan serta pengirimannya. Admin mengelola produk, rasa, stok, harga, pesanan, pembayaran, dan
+pengiriman dari dashboard.
+
+Proyek ini satu aplikasi Laravel: halaman web (Blade, HTML, CSS, JavaScript) dan API (Laravel Sanctum)
+berada dalam satu project.
 
 ## Teknologi
 
-- PHP 8.2 dan Laravel
+- PHP 8.2+ dan Laravel 12
 - MySQL
-- Laravel Sanctum (login berbasis token)
+- Laravel Sanctum (login dengan token)
 - Midtrans Snap (Sandbox)
+- HTML, CSS, JavaScript (tanpa framework tambahan)
 
 ## Fitur
 
-1. Registrasi dan login pengguna
-2. Katalog dan pencarian produk (foto, nama, harga, rasa, stok)
-3. Keranjang belanja dan checkout (alamat, kurir, ongkir)
-4. Pembayaran Midtrans
-5. Riwayat dan status pesanan
-6. Pengiriman: pilihan kurir, ongkir, nomor resi, status (dikelola admin)
-7. Dashboard admin: produk, kategori, rasa dan stok, pesanan, pembayaran, pengiriman
+**Pelanggan**
+1. Registrasi, login, lupa dan reset password, ganti password.
+2. Katalog produk dengan foto, harga, rasa, dan stok. Ada pencarian dan tab kategori.
+3. Keranjang belanja dan checkout (jumlah, total, alamat pengiriman).
+4. Pembayaran lewat Midtrans.
+5. Riwayat pesanan dengan status, pembatalan pesanan yang belum dibayar, dan konfirmasi pesanan diterima.
+6. Pengiriman: pilihan kurir, ongkir, nomor resi, dan status pengiriman.
+
+**Admin** (alamat `/admin`)
+1. Ringkasan (pesanan, pendapatan, stok menipis, jumlah pelanggan).
+2. Pesanan: ubah status pengiriman dan nomor resi, batalkan pesanan yang sudah dibayar (refund).
+3. Produk, rasa, stok, harga per rasa, dan foto produk atau rasa.
+4. Kategori, kurir beserta tarif ongkir, dan daftar pembayaran.
+
+Harga: setiap rasa boleh punya harga sendiri. Kalau harga rasa dikosongkan, rasa memakai harga dasar produk.
 
 ## Cara menjalankan
 
-Kebutuhan: PHP 8.2+, Composer, MySQL (misalnya lewat XAMPP).
+Kebutuhan: PHP 8.2+, Composer, dan MySQL (misalnya lewat XAMPP).
 
-1. Salin project, lalu pasang library:
-   ```
+1. Pasang pustaka:
+
+   ```bash
    composer install
    ```
-2. Salin file pengaturan:
-   ```
+
+2. Salin pengaturan lalu buat kunci aplikasi:
+
+   ```bash
    copy .env.example .env
    php artisan key:generate
    ```
-3. Buat database kosong (misalnya `makaronie`) di MySQL, lalu sesuaikan `DB_DATABASE`,
-   `DB_USERNAME`, dan `DB_PASSWORD` di `.env`.
-4. Isi kunci Midtrans Sandbox di `.env` (lihat bagian Midtrans di bawah).
-5. Buat tabel dan data contoh:
-   ```
+
+   (Di macOS atau Linux, gunakan `cp .env.example .env`.)
+
+3. Buat database kosong bernama `makaronie` (misalnya lewat phpMyAdmin), lalu sesuaikan
+   `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di file `.env`.
+
+4. Buat tabel dan isi data awal (admin, kategori, produk, kurir):
+
+   ```bash
    php artisan migrate --seed
    ```
-6. Hubungkan folder foto produk:
-   ```
+
+5. Hubungkan folder foto unggahan:
+
+   ```bash
    php artisan storage:link
    ```
-7. Jalankan server:
-   ```
+
+6. Jalankan:
+
+   ```bash
    php artisan serve
    ```
-   Alamat API: `http://127.0.0.1:8000/api`
+
+   Toko: `http://127.0.0.1:8000` dan dashboard admin: `http://127.0.0.1:8000/admin`.
+   API: `http://127.0.0.1:8000/api`.
 
 ## Akun contoh
 
 | Peran | Email | Password |
 |---|---|---|
-| Admin | admin@makaronie.test | admin12345 |
+| Admin | `makaronieadmin@gmail.com` | `admin12345` |
+| Pelanggan | daftar sendiri lewat tombol Login, lalu Daftar | |
 
-Akun pelanggan dibuat lewat endpoint registrasi. Ganti password admin sebelum dipakai
-di luar percobaan.
+Password admin di atas hanya untuk percobaan. Ganti sebelum website dipakai sungguhan.
 
 ## Midtrans (Sandbox)
 
-1. Daftar di https://dashboard.sandbox.midtrans.com dan pastikan environment **Sandbox**.
-2. Ambil kunci di **Settings, Access Keys**.
-3. Isi di `.env`:
-   ```
-   MIDTRANS_SERVER_KEY=
-   MIDTRANS_CLIENT_KEY=
+1. Daftar di <https://dashboard.sandbox.midtrans.com> lalu buka **Settings, Access Keys**.
+2. Isi `.env`:
+
+   ```dotenv
+   MIDTRANS_SERVER_KEY=isi_server_key
+   MIDTRANS_CLIENT_KEY=isi_client_key
    MIDTRANS_IS_PRODUCTION=false
    ```
-4. Kartu percobaan: `4811 1111 1111 1114`, CVV `123`, OTP `112233`.
-   Untuk virtual account, gunakan https://simulator.sandbox.midtrans.com
-5. Setelah membayar, panggil `POST /api/orders/{id}/sync` agar status pesanan diperbarui.
 
-Jangan mengunggah file `.env` atau kunci Midtrans ke GitHub.
+3. Jalankan `php artisan config:clear` setelah mengubah `.env`.
 
-## Catatan saat dipasang online
+Data kartu uji: nomor `4811 1111 1111 1114`, CVV `123`, OTP `112`, tanggal kedaluwarsa bebas selama belum lewat.
 
-Sebelum dipasang di server yang bisa diakses umum, ubah di `.env`:
-
-```
-APP_ENV=production
-APP_DEBUG=false
-```
-
-`APP_DEBUG=true` menampilkan jejak kode lengkap saat terjadi error, dan itu tidak boleh
-terlihat oleh pengguna. Ganti juga password admin bawaan dan gunakan HTTPS.
+Catatan: Midtrans mengirim notifikasi otomatis ke `/api/midtrans/notification`, tetapi alamat
+`127.0.0.1` tidak bisa dijangkau dari luar. Saat dijalankan di komputer sendiri, pelanggan
+menekan tombol **Cek Status** di halaman pesanan setelah membayar. Di server dengan alamat publik,
+isi alamat notifikasi itu di pengaturan Midtrans.
 
 ## Pesanan yang tidak dibayar
 
-Pesanan yang tidak dibayar menahan stok, jadi ada perintah yang mengembalikannya:
+Pesanan yang tidak dibayar akan kedaluwarsa dan stoknya dikembalikan lewat perintah:
 
-```
+```bash
 php artisan orders:expire-pending
 ```
 
-Perintah ini dijadwalkan tiap jam. Saat pengembangan, jalankan `php artisan schedule:work`.
-Di server, tambahkan cron yang memanggil `php artisan schedule:run` setiap menit.
+Perintah ini sudah dijadwalkan tiap jam. Agar jadwal berjalan:
+
+- Di komputer sendiri: jalankan `php artisan schedule:work`.
+- Di server: pasang cron `* * * * * php artisan schedule:run` pada folder project.
+
+## Untuk server sungguhan
+
+- Ubah `APP_ENV=production` dan `APP_DEBUG=false`, serta gunakan HTTPS.
+- Samakan `FRONTEND_URL` dengan `APP_URL` (dipakai untuk tautan reset password).
+- Atur `MAIL_MAILER` ke layanan email sungguhan. Saat ini bernilai `log`, sehingga email
+  (misalnya tautan reset password) hanya ditulis ke `storage/logs/laravel.log`.
+- Ganti password admin dan isi kunci Midtrans produksi (`MIDTRANS_IS_PRODUCTION=true`).
 
 ## Dokumentasi API
 
-Daftar lengkap alamat dan contoh pemakaian ada di [docs/API.md](docs/API.md).
-
-## Pengujian manual
-
-File di folder `tes-api/` dipakai dengan ekstensi REST Client di VS Code. Klik **Send Request** di
-atas tiap blok untuk mencoba endpoint.
+Daftar endpoint lengkap ada di [`docs/API.md`](docs/API.md).
