@@ -84,16 +84,19 @@ class OrderController extends Controller
                         throw new RuntimeException("Stok rasa {$variant->flavor} hanya tersisa {$variant->stock}");
                     }
 
-                    // Harga selalu dari database, bukan dari kiriman frontend
-                    $lineSubtotal = $variant->product->price * $cartItem->quantity;
+                    // Harga selalu dari database (harga rasa, atau harga produk kalau harga rasa kosong),
+                    // bukan dari kiriman frontend
+                    $unitPrice    = $variant->unitPrice();
+                    $lineSubtotal = $unitPrice * $cartItem->quantity;
 
                     $subtotal += $lineSubtotal;
                     $weight   += $variant->product->weight * $cartItem->quantity;
 
                     $lines[] = [
-                        'variant'  => $variant,
-                        'quantity' => $cartItem->quantity,
-                        'subtotal' => $lineSubtotal,
+                        'variant'    => $variant,
+                        'quantity'   => $cartItem->quantity,
+                        'unit_price' => $unitPrice,
+                        'subtotal'   => $lineSubtotal,
                     ];
                 }
 
@@ -121,7 +124,7 @@ class OrderController extends Controller
                         'product_variant_id' => $line['variant']->id,
                         'product_name'       => $line['variant']->product->name,
                         'flavor'             => $line['variant']->flavor,
-                        'price'              => $line['variant']->product->price,
+                        'price'              => $line['unit_price'],
                         'quantity'           => $line['quantity'],
                         'subtotal'           => $line['subtotal'],
                     ]);
