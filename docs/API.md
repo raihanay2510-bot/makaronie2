@@ -93,6 +93,7 @@ Hanya kurir yang aktif yang muncul di pilihan.
 | Metode | Alamat | Keterangan |
 |---|---|---|
 | POST | `/orders/{id}/pay` | Mengembalikan `snap_token`, `redirect_url`, `client_key` |
+| POST | `/orders/{id}/pay-direct` | Pembayaran langsung tanpa jendela Midtrans. Isi: `method` (`qris`, `bca`, `bni`, atau `bri`). Balasan: `method`, `bank`, `va_number` (untuk VA), `qr_url` (untuk QRIS), `expiry_time`, `order_number`, `total`, `sandbox`. Satu pesanan hanya bisa memakai satu metode langsung |
 | POST | `/orders/{id}/sync` | Mengecek status ke Midtrans lalu memperbarui pesanan |
 | POST | `/midtrans/notification` | Dipanggil Midtrans (tanpa login, dijaga tanda tangan) |
 

@@ -8,6 +8,7 @@ let currentUser = JSON.parse(localStorage.getItem("makaronie_user") || "null");
 let cartData = { items: [], total_quantity: 0, total_price: 0 };
 let shippingOptions = [];
 let pendingVariantId = null;
+let lastOrderId = null; // pesanan yang baru dibuat (untuk kotak "Pesanan berhasil dibuat")
 let authMode = "login";
 let toastTimer;
 
@@ -102,7 +103,7 @@ function renderNav() {
                 : "";
 
         nav.innerHTML =
-            '<span class="nav-hello">Halo, ' + esc(currentUser.name) + "</span>" +
+            '<button class="mk-link nav-hello" onclick="openProfile()" title="Ubah profil">Halo, ' + esc(currentUser.name) + "</button>" +
             adminLink +
             '<button class="mk-link nav-pw" onclick="openPw()">Ganti Password</button>' +
             '<button class="mk-link nav-logout" onclick="logout()">Logout</button>';
@@ -255,6 +256,8 @@ async function logout() {
     } catch (e) {}
     clearAuth();
     $("checkout-form").style.display = "none";
+    $("order-result").style.display = "none";
+    lastOrderId = null;
     toast("Kamu sudah keluar.");
 }
 
@@ -434,13 +437,15 @@ async function submitOrder() {
 
         $("checkout-form").style.display = "none";
 
+        lastOrderId = order.id;
+
         const result = $("order-result");
         result.innerHTML =
             "<strong>Pesanan berhasil dibuat!</strong><br>" +
             "Nomor pesanan: " + esc(order.order_number) + "<br>" +
             "Total: " + rp(order.total) + "<br>" +
             "Status: menunggu pembayaran.<br><br>" +
-            '<button class="btn" onclick="payOrder(' + order.id + ')">Bayar Sekarang</button> ' +
+            '<button class="btn" onclick="openPayment(' + order.id + ')">Bayar Sekarang</button> ' +
             '<a href="#pesanan" class="mk-link">Lihat pesanan saya</a>';
         result.style.display = "block";
         result.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -569,6 +574,17 @@ function renderOrders(orders, meta) {
     const box = $("orders-list");
     if (!box) return;
 
+    // Kotak "Pesanan berhasil dibuat" hilang setelah pesanannya dibayar (atau dibatalkan)
+    if (lastOrderId && orders) {
+        const placed = orders.find((o) => o.id === lastOrderId);
+
+        if (placed && placed.status !== "pending") {
+            const resultBox = $("order-result");
+            if (resultBox) resultBox.style.display = "none";
+            lastOrderId = null;
+        }
+    }
+
     if (orders === null || !token) {
         box.innerHTML = "<p>Login untuk melihat pesananmu.</p>";
         return;
@@ -604,7 +620,7 @@ function renderOrders(orders, meta) {
             let buttons = "";
             if (o.status === "pending") {
                 buttons =
-                    `<button class="btn" onclick="payOrder(${o.id})">Bayar Sekarang</button>` +
+                    `<button class="btn" onclick="openPayment(${o.id})">Bayar Sekarang</button>` +
                     `<button class="mk-ghost" onclick="checkStatus(${o.id})">Cek Status</button>` +
                     `<button class="mk-ghost" onclick="cancelOrder(${o.id})">Batalkan</button>`;
             } else if (o.shipping_status === "shipped") {
@@ -673,6 +689,123 @@ async function payOrder(orderId) {
     }
 }
 
+// ==================================
+// PILIH METODE PEMBAYARAN (di dalam web)
+// ==================================
+let payOrderId = null;
+let payPoll = null;
+let payPollCount = 0;
+
+function openPayment(orderId) {
+    payOrderId = orderId;
+    showPayStep("choose");
+    $("pay-modal").classList.add("show");
+}
+
+function closePayment() {
+    clearInterval(payPoll);
+    payPoll = null;
+    $("pay-modal").classList.remove("show");
+    loadOrders();
+}
+
+function showPayStep(step) {
+    $("pay-choose").style.display = step === "choose" ? "block" : "none";
+    $("pay-detail").style.display = step === "detail" ? "block" : "none";
+    $("pay-error").textContent = "";
+}
+
+// Jendela Midtrans (Snap) sebagai cadangan "Metode lain"
+function payWithSnap() {
+    const id = payOrderId;
+    closePayment();
+    payOrder(id);
+}
+
+async function choosePayMethod(method) {
+    $("pay-error").textContent = "";
+
+    const buttons = document.querySelectorAll(".pay-method");
+    buttons.forEach((b) => (b.disabled = true));
+
+    try {
+        const data = await api("/orders/" + payOrderId + "/pay-direct", "POST", { method: method });
+        renderPayDetail(data);
+        showPayStep("detail");
+        startPayPolling();
+    } catch (e) {
+        $("pay-error").textContent = e.message;
+    } finally {
+        buttons.forEach((b) => (b.disabled = false));
+    }
+}
+
+function renderPayDetail(d) {
+    let html = `<p><strong>${esc(d.order_number)}</strong> &middot; Total <strong>${rp(d.total)}</strong></p>`;
+
+    if (d.method === "qris") {
+        html += d.qr_url
+            ? `<img class="pay-qr" src="${esc(d.qr_url).replace(/"/g, "&quot;")}" alt="Kode QRIS">`
+            : "<p>Kode QR belum tersedia.</p>";
+        html += "<p>Scan kode QR di atas dengan aplikasi e-wallet atau mobile banking yang mendukung QRIS.</p>";
+    } else {
+        html += `<p>Transfer ke Virtual Account <strong>${esc(String(d.bank || "").toUpperCase())}</strong>:</p>`;
+        html += `<div class="pay-va">${esc(d.va_number)}</div>`;
+        html += "<p>Bayar sesuai total di atas lewat ATM, mobile banking, atau internet banking.</p>";
+    }
+
+    if (d.expiry_time) {
+        html += `<small>Berlaku sampai ${esc(d.expiry_time)}</small>`;
+    }
+
+    if (d.sandbox) {
+        html +=
+            '<p class="pay-note">Mode uji (Sandbox): pembayaran disimulasikan, bukan uang sungguhan. ' +
+            'Cara membayarnya ada di <a href="https://docs.midtrans.com/docs/testing-payment-on-sandbox" target="_blank" rel="noopener">panduan simulator Midtrans</a>.</p>';
+    }
+
+    html += '<p id="pay-status">Menunggu pembayaran...</p>';
+
+    $("pay-detail-body").innerHTML = html;
+}
+
+// Cek status ke server tiap 5 detik selama jendela terbuka
+function startPayPolling() {
+    clearInterval(payPoll);
+    payPollCount = 0;
+    payPoll = setInterval(pollPayOnce, 5000);
+}
+
+async function pollPayOnce() {
+    if (!payOrderId) return;
+
+    payPollCount++;
+    if (payPollCount > 120) {
+        clearInterval(payPoll);
+        payPoll = null;
+        return;
+    }
+
+    try {
+        const order = await api("/orders/" + payOrderId + "/sync", "POST", null, true);
+        const status = $("pay-status");
+
+        if (order.status === "paid") {
+            clearInterval(payPoll);
+            payPoll = null;
+            if (status) status.textContent = "Pembayaran diterima!";
+            toast("Pembayaran berhasil!");
+            setTimeout(closePayment, 1500);
+        } else if (["expired", "cancelled"].includes(order.status)) {
+            clearInterval(payPoll);
+            payPoll = null;
+            if (status) status.textContent = "Pembayaran kedaluwarsa atau dibatalkan.";
+        }
+    } catch (e) {
+        // abaikan, dicoba lagi pada putaran berikutnya
+    }
+}
+
 async function checkStatus(orderId) {
     try {
         await api("/orders/" + orderId + "/sync", "POST");
@@ -702,6 +835,54 @@ async function receiveOrder(orderId) {
         loadOrders();
     } catch (error) {
         toast(error.message, true);
+    }
+}
+
+// ==================================
+// EDIT PROFIL (nama dan nomor HP)
+// ==================================
+function openProfile() {
+    if (!currentUser) return;
+    $("pr-name").value = currentUser.name || "";
+    $("pr-phone").value = currentUser.phone || "";
+    $("pr-email").value = currentUser.email || "";
+    $("pr-error").textContent = "";
+    $("profile-modal").classList.add("show");
+}
+
+function closeProfile() {
+    $("profile-modal").classList.remove("show");
+}
+
+async function submitProfile() {
+    const error = $("pr-error");
+    error.textContent = "";
+
+    const name = $("pr-name").value.trim();
+
+    if (!name) {
+        error.textContent = "Nama tidak boleh kosong.";
+        return;
+    }
+
+    const button = $("pr-submit");
+    button.disabled = true;
+
+    try {
+        const res = await api("/profile", "PUT", {
+            name: name,
+            phone: $("pr-phone").value.trim() || null,
+        });
+
+        currentUser = { ...currentUser, ...res };
+        localStorage.setItem("makaronie_user", JSON.stringify(currentUser));
+        renderNav();
+        closeProfile();
+        toast("Profil berhasil diperbarui.");
+    } catch (e) {
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
     }
 }
 

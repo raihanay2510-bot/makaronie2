@@ -243,7 +243,7 @@
 
     <h2>Pesanan Saya 📦</h2>
 
-    <p class="subtitle">Lihat status pesanan dan selesaikan pembayaranmu.</p>
+    <p class="subtitle">Lihat status pesanan dan selesaikan pembayaranmu. Pilih metode pembayaran di jendela yang muncul, misalnya QRIS, e-wallet, atau transfer bank.</p>
 
     <div id="orders-list">
         <p>Login untuk melihat pesananmu.</p>
@@ -348,6 +348,62 @@
         <div class="mk-error" id="pw-error"></div>
 
         <button class="btn mk-submit" id="pw-submit" onclick="submitPw()">Simpan Password</button>
+    </div>
+</div>
+
+<!-- POPUP PILIH METODE PEMBAYARAN -->
+<div class="mk-overlay" id="pay-modal" onclick="if(event.target===this)closePayment()">
+    <div class="mk-modal">
+        <button class="mk-close" onclick="closePayment()" aria-label="Tutup">&times;</button>
+
+        <div class="mk-brand">Makaronié!!</div>
+        <h3>Pembayaran</h3>
+
+        <div class="mk-error" id="pay-error"></div>
+
+        <div id="pay-choose">
+            <p class="mk-sub">Pilih metode pembayaran.</p>
+
+            <div class="pay-grid">
+                <button class="pay-method" onclick="choosePayMethod('qris')">QRIS<small>Scan dengan e-wallet atau mobile banking</small></button>
+                <button class="pay-method" onclick="choosePayMethod('bca')">Transfer BCA<small>Virtual Account</small></button>
+                <button class="pay-method" onclick="choosePayMethod('bni')">Transfer BNI<small>Virtual Account</small></button>
+                <button class="pay-method" onclick="choosePayMethod('bri')">Transfer BRI<small>Virtual Account</small></button>
+            </div>
+
+            <button class="mk-link" style="display:block;margin:16px auto 0" onclick="payWithSnap()">Metode lain (jendela Midtrans)</button>
+        </div>
+
+        <div id="pay-detail" style="display:none">
+            <div id="pay-detail-body"></div>
+            <button class="mk-ghost" style="width:100%;margin-top:14px" onclick="pollPayOnce()">Cek Status Sekarang</button>
+        </div>
+    </div>
+</div>
+
+<!-- POPUP EDIT PROFIL -->
+<div class="mk-overlay" id="profile-modal"
+     onclick="if(event.target===this)closeProfile()"
+     onkeydown="if(event.key==='Enter')submitProfile()">
+    <div class="mk-modal">
+        <button class="mk-close" onclick="closeProfile()" aria-label="Tutup">&times;</button>
+
+        <div class="mk-brand">Makaronié!!</div>
+        <h3>Profilku</h3>
+        <p class="mk-sub">Ubah nama dan nomor HP-mu.</p>
+
+        <label for="pr-name">Nama lengkap</label>
+        <input type="text" id="pr-name" autocomplete="name">
+
+        <label for="pr-phone">Nomor HP <span style="font-weight:400;color:#a58b7a">(opsional)</span></label>
+        <input type="text" id="pr-phone" placeholder="08xxxxxxxxxx" autocomplete="tel">
+
+        <label for="pr-email">Email <span style="font-weight:400;color:#a58b7a">(tidak bisa diubah)</span></label>
+        <input type="email" id="pr-email" disabled>
+
+        <div class="mk-error" id="pr-error"></div>
+
+        <button class="btn mk-submit" id="pr-submit" onclick="submitProfile()">Simpan Profil</button>
     </div>
 </div>
 

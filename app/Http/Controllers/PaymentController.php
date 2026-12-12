@@ -8,6 +8,7 @@ use App\Services\OrderStatusService;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Midtrans\CoreApi;
 use Midtrans\Snap;
 
 class PaymentController extends Controller
@@ -44,26 +45,12 @@ class PaymentController extends Controller
 
         $order->load('items');
 
-        $itemDetails = $order->items->map(fn ($item) => [
-            'id'       => (string) ($item->product_variant_id ?? $item->id),
-            'price'    => $item->price,
-            'quantity' => $item->quantity,
-            'name'     => Str::limit($item->product_name . ' - ' . $item->flavor, 50, ''),
-        ])->all();
-
-        $itemDetails[] = [
-            'id'       => 'ONGKIR',
-            'price'    => $order->shipping_cost,
-            'quantity' => 1,
-            'name'     => 'Ongkir ' . $order->courier,
-        ];
-
         $params = [
             'transaction_details' => [
                 'order_id'     => $order->order_number,
                 'gross_amount' => $order->total,
             ],
-            'item_details'     => $itemDetails,
+            'item_details'     => $this->itemDetails($order),
             'customer_details' => [
                 'first_name' => $order->recipient_name,
                 'email'      => $request->user()->email,
@@ -94,6 +81,121 @@ class PaymentController extends Controller
             'redirect_url' => $transaction->redirect_url,
             'client_key'   => config('midtrans.client_key'),
         ]);
+    }
+
+    // Pembayaran langsung di dalam web (Midtrans Core API): QRIS atau Virtual Account BCA, BNI, BRI.
+    // Kode QR atau nomor VA ditampilkan oleh halaman toko, tanpa jendela Midtrans.
+    public function payDirect(Request $request, Order $order)
+    {
+        abort_unless($order->user_id === $request->user()->id, 404);
+
+        $data = $request->validate([
+            'method' => 'required|in:qris,bca,bni,bri',
+        ]);
+
+        if ($order->status !== 'pending') {
+            return response()->json(['message' => 'Pesanan ini tidak sedang menunggu pembayaran'], 422);
+        }
+
+        if (! config('midtrans.server_key')) {
+            return response()->json(['message' => 'Kunci Midtrans belum diatur di .env'], 500);
+        }
+
+        // Kalau pembayaran langsung sudah pernah dibuat, tampilkan lagi (tidak membuat transaksi ganda)
+        $saved = $order->payment?->payload['direct'] ?? null;
+
+        if ($saved) {
+            if (($saved['method'] ?? null) !== $data['method']) {
+                return response()->json([
+                    'message' => 'Pesanan ini sudah memakai metode pembayaran lain. Selesaikan dengan metode itu, atau batalkan pesanan lalu buat ulang.',
+                ], 422);
+            }
+
+            return response()->json($this->directResponse($order, $saved));
+        }
+
+        $this->statuses->configureMidtrans();
+
+        $order->load('items');
+
+        $isQris = $data['method'] === 'qris';
+
+        $params = [
+            'payment_type'        => $isQris ? 'qris' : 'bank_transfer',
+            'transaction_details' => [
+                'order_id'     => $order->order_number,
+                'gross_amount' => $order->total,
+            ],
+            'item_details'     => $this->itemDetails($order),
+            'customer_details' => [
+                'first_name' => $order->recipient_name,
+                'email'      => $request->user()->email,
+                'phone'      => $order->phone,
+            ],
+        ];
+
+        if ($isQris) {
+            $params['qris']          = ['acquirer' => 'gopay'];
+            $params['custom_expiry'] = ['expiry_duration' => 60, 'unit' => 'minute'];
+        } else {
+            $params['bank_transfer'] = ['bank' => $data['method']];
+            $params['custom_expiry'] = ['expiry_duration' => 24, 'unit' => 'hour'];
+        }
+
+        try {
+            // Diubah ke array biasa, termasuk isi di dalamnya
+            $result = json_decode(json_encode(CoreApi::charge($params)), true) ?: [];
+        } catch (Exception $e) {
+            return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
+        }
+
+        if (! in_array((string) ($result['status_code'] ?? ''), ['200', '201'], true)) {
+            return response()->json([
+                'message' => 'Midtrans menolak transaksi: ' . ($result['status_message'] ?? 'alasan tidak diketahui'),
+            ], 422);
+        }
+
+        // Alamat gambar kode QR (hanya untuk QRIS)
+        $qrUrl = null;
+        foreach (($result['actions'] ?? []) as $action) {
+            if (str_starts_with($action['name'] ?? '', 'generate-qr-code')) {
+                $qrUrl = $action['url'] ?? null;
+                break;
+            }
+        }
+
+        $direct = [
+            'method'      => $data['method'],
+            'bank'        => $isQris ? null : $data['method'],
+            'va_number'   => $result['va_numbers'][0]['va_number'] ?? null,
+            'qr_url'      => $qrUrl,
+            'qr_string'   => $result['qr_string'] ?? null,
+            'expiry_time' => $result['expiry_time'] ?? null,
+        ];
+
+        if ($isQris && ! $direct['qr_url']) {
+            return response()->json(['message' => 'Midtrans tidak mengirim kode QR. Coba metode lain.'], 502);
+        }
+
+        if (! $isQris && ! $direct['va_number']) {
+            return response()->json(['message' => 'Midtrans tidak mengirim nomor Virtual Account. Coba metode lain.'], 502);
+        }
+
+        $existing = $order->payment;
+
+        Payment::updateOrCreate(
+            ['order_id' => $order->id],
+            [
+                'transaction_id'     => $result['transaction_id'] ?? null,
+                'payment_type'       => $result['payment_type'] ?? null,
+                'gross_amount'       => $order->total,
+                'transaction_status' => 'pending',
+                // digabung dengan data lama supaya tidak ada yang hilang
+                'payload'            => array_merge($existing?->payload ?? [], ['direct' => $direct]),
+            ]
+        );
+
+        return response()->json($this->directResponse($order, $direct));
     }
 
     // Notifikasi otomatis dari Midtrans (tanpa login, tapi dijaga tanda tangan)
@@ -196,6 +298,36 @@ class PaymentController extends Controller
         $order = $this->statuses->cancelLocally($order);
 
         return response()->json($order->load('items', 'payment'));
+    }
+
+    // Rincian barang untuk Midtrans (barang + ongkir, jumlahnya harus sama dengan total pesanan)
+    private function itemDetails(Order $order): array
+    {
+        $items = $order->items->map(fn ($item) => [
+            'id'       => (string) ($item->product_variant_id ?? $item->id),
+            'price'    => $item->price,
+            'quantity' => $item->quantity,
+            'name'     => Str::limit($item->product_name . ' - ' . $item->flavor, 50, ''),
+        ])->all();
+
+        $items[] = [
+            'id'       => 'ONGKIR',
+            'price'    => $order->shipping_cost,
+            'quantity' => 1,
+            'name'     => 'Ongkir ' . $order->courier,
+        ];
+
+        return $items;
+    }
+
+    // Bentuk balasan pembayaran langsung untuk halaman toko
+    private function directResponse(Order $order, array $direct): array
+    {
+        return array_merge($direct, [
+            'order_number' => $order->order_number,
+            'total'        => (int) $order->total,
+            'sandbox'      => ! config('midtrans.is_production'),
+        ]);
     }
 
     // Alamat halaman bayar dari token (dipakai kalau alamat aslinya belum tersimpan)

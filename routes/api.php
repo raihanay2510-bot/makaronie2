@@ -45,6 +45,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     Route::post('/orders/{order}/pay', [PaymentController::class, 'pay']);
+    Route::post('/orders/{order}/pay-direct', [PaymentController::class, 'payDirect']);
     Route::post('/orders/{order}/sync', [PaymentController::class, 'sync']);
     Route::post('/orders/{order}/cancel', [PaymentController::class, 'cancel']);
     Route::post('/orders/{order}/received', [OrderActionController::class, 'received']);

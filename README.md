@@ -19,7 +19,7 @@ berada dalam satu project.
 ## Fitur
 
 **Pelanggan**
-1. Registrasi, login, lupa dan reset password, ganti password.
+1. Registrasi, login, lupa dan reset password, ubah profil (nama dan nomor HP), ganti password.
 2. Katalog produk dengan foto, harga, rasa, dan stok. Ada pencarian dan tab kategori.
 3. Keranjang belanja dan checkout (jumlah, total, alamat pengiriman).
 4. Pembayaran lewat Midtrans.
@@ -100,6 +100,16 @@ Password admin di atas hanya untuk percobaan. Ganti sebelum website dipakai sung
 3. Jalankan `php artisan config:clear` setelah mengubah `.env`.
 
 Data kartu uji: nomor `4811 1111 1111 1114`, CVV `123`, OTP `112`, tanggal kedaluwarsa bebas selama belum lewat.
+
+Metode pembayaran: saat menekan **Bayar Sekarang**, pelanggan memilih metode langsung di halaman toko:
+**QRIS** (kode QR tampil di halaman) atau **transfer Virtual Account BCA, BNI, dan BRI** (nomor VA
+tampil di halaman). Halaman memeriksa status pembayaran otomatis tiap 5 detik. Pilihan **Metode lain**
+membuka jendela Midtrans Snap (e-wallet dan lainnya). Fitur ini memakai Midtrans Core API, dan
+metode yang tersedia bergantung pada pengaturan akun Midtrans.
+
+Di Sandbox, pembayaran selalu disimulasikan lewat simulator Midtrans
+(<https://docs.midtrans.com/docs/testing-payment-on-sandbox>), jadi QR atau nomor VA yang tampil
+dibayar lewat simulator tersebut, bukan lewat aplikasi bank atau e-wallet sungguhan.
 
 Catatan: Midtrans mengirim notifikasi otomatis ke `/api/midtrans/notification`, tetapi alamat
 `127.0.0.1` tidak bisa dijangkau dari luar. Saat dijalankan di komputer sendiri, pelanggan
