@@ -38,6 +38,7 @@ textarea{width:100%}
 label{display:block;font-weight:bold;font-size:13px;margin:10px 0 4px}
 .btn{background:linear-gradient(135deg,#d64e25,#f07845);color:#fff;border:none;padding:11px 22px;border-radius:10px;cursor:pointer;font-weight:bold}
 .btn:disabled{opacity:.6}
+.ghost:disabled{opacity:.45;cursor:not-allowed}
 .ghost{background:#fff;color:#d64e25;border:1.5px solid #d64e25;padding:10px 18px;border-radius:10px;cursor:pointer;font-weight:bold}
 .prod-head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 .thumb{width:90px;height:90px;object-fit:cover;border-radius:12px;background:#f5e6dc}
@@ -462,14 +463,25 @@ async function delCategory(id) {
 }
 
 // ===== PEMBAYARAN =====
-async function loadPayments() {
-  const ps = list(await api("/admin/payments"));
+let payPage = 1;
+
+async function loadPayments(page = payPage) {
+  const data = await api("/admin/payments?page=" + page);
+  payPage = data.current_page || page;
+  const last = data.last_page || 1;
+  const ps = list(data);
+  const pager = last > 1
+    ? '<div class="row plain" style="justify-content:center;margin-bottom:18px">' +
+      '<button class="ghost"' + (payPage <= 1 ? " disabled" : "") + ' onclick="loadPayments(' + (payPage - 1) + ')">&larr; Sebelumnya</button>' +
+      "<span>Halaman " + payPage + " dari " + last + "</span>" +
+      '<button class="ghost"' + (payPage >= last ? " disabled" : "") + ' onclick="loadPayments(' + (payPage + 1) + ')">Berikutnya &rarr;</button></div>'
+    : "";
   $("pane").innerHTML = '<div class="card scroll">' + (ps.length ?
     "<table><thead><tr><th>Pesanan</th><th>Penerima</th><th>Metode</th><th>Status</th><th>Jumlah</th><th>Waktu bayar</th></tr></thead><tbody>" +
     ps.map((p) => "<tr><td>" + esc(p.order ? p.order.order_number : "-") + "</td><td>" + esc(p.order ? p.order.recipient_name : "-") +
       "</td><td>" + esc(p.payment_type || "-") + "</td><td>" + esc(p.transaction_status || "-") +
       "</td><td>" + rp(p.gross_amount) + "</td><td>" + tgl(p.paid_at || p.created_at) + "</td></tr>").join("") +
-    "</tbody></table>" : "Belum ada pembayaran.") + "</div>";
+    "</tbody></table>" : "Belum ada pembayaran.") + "</div>" + pager;
 }
 
 // ===== KURIR & TARIF ONGKIR =====

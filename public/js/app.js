@@ -327,9 +327,11 @@ function renderCart() {
         .map(
             (item) => `
         <div class="cart-card">
+            ${item.image ? `<img class="cart-thumb" src="${esc(item.image).replace(/"/g, "&quot;")}" alt="">` : ""}
             <div class="cart-product-info">
                 <h3>${esc(item.product_name)} (${esc(item.flavor)})</h3>
                 <p>Harga: ${rp(item.price)}</p>
+                <p>Stok tersisa: ${item.stock}</p>
                 <p class="cart-subtotal">Subtotal: ${rp(item.subtotal)}</p>
             </div>
 

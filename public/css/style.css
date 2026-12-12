@@ -1062,3 +1062,23 @@ footer {
 
 /* Status pesanan: menunggu pengembalian dana */
 .mk-refund_pending { background:#fff1d6; color:#a86400; }
+
+/* Foto di kartu keranjang */
+.cart-thumb {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #fff4e9;
+    flex-shrink: 0;
+}
+
+.cart-card .cart-product-info {
+    flex: 1;
+}
+
+@media (max-width: 600px) {
+    .cart-thumb {
+        align-self: center;
+    }
+}

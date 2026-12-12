@@ -104,7 +104,7 @@ class CartController extends Controller
                     'product_id'   => $item->variant->product->id,
                     'product_name' => $item->variant->product->name,
                     'flavor'       => $item->variant->flavor,
-                    'image'        => $item->variant->product->image,
+                    'image'        => $item->variant->image_url ?: $item->variant->product->image_url,
                     'price'        => $price,
                     'weight'       => $item->variant->product->weight,
                     'stock'        => $item->variant->stock,
