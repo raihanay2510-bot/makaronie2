@@ -21,10 +21,25 @@ class Product extends Model
         return ['is_active' => 'boolean'];
     }
 
-    // Alamat lengkap foto (null kalau produk belum punya foto)
+    // Alamat lengkap foto (null kalau produk belum punya foto).
+    // Foto unggahan admin ada di storage ("products/..."), foto bawaan ada di folder public (misalnya "images/...").
     protected function imageUrl(): Attribute
     {
-        return Attribute::get(fn () => $this->image ? asset('storage/' . $this->image) : null);
+        return Attribute::get(function () {
+            if (! $this->image) {
+                return null;
+            }
+
+            if (str_starts_with($this->image, 'http')) {
+                return $this->image;
+            }
+
+            if (str_starts_with($this->image, 'products/')) {
+                return asset('storage/' . $this->image);
+            }
+
+            return asset($this->image);
+        });
     }
 
     public function category(): BelongsTo

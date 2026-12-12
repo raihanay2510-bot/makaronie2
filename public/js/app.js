@@ -495,6 +495,10 @@ function applyProductFilter() {
 // SAAT HALAMAN DIBUKA
 // ==================================
 document.addEventListener("DOMContentLoaded", function () {
+    // Jaga-jaga kalau browser mengisi kolom pencarian otomatis
+    const searchBox = $("product-search");
+    if (searchBox) searchBox.value = "";
+
     const firstTab = document.querySelector(".category-tab");
     if (firstTab) showCategory(firstTab.dataset.category, firstTab);
 

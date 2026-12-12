@@ -104,7 +104,7 @@
     </p>
 
     <div class="mk-search">
-        <input type="search" id="product-search" placeholder="🔍 Cari produk atau rasa..." oninput="applyProductFilter()" autocomplete="off">
+        <input type="text" id="product-search" name="cari-produk" placeholder="🔍 Cari produk atau rasa..." oninput="applyProductFilter()" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
     </div>
 
     @php
@@ -140,9 +140,7 @@
 
                     // Prioritas gambar: foto varian -> foto produk -> gambar default
                     $image = $variant->image_url
-                        ?: ($product->image
-                            ? asset('storage/' . $product->image)
-                            : asset('images/3makaronie.png'));
+                        ?: ($product->image_url ?: asset('images/3makaronie.png'));
                 @endphp
 
                 <div class="product-card" data-category="{{ $categoryName }}" data-search="{{ strtolower($product->name . ' ' . $variant->flavor . ' ' . $product->description . ' ' . $categoryName) }}">
