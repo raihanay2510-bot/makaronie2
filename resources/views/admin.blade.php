@@ -235,6 +235,7 @@ async function loadOrders() {
     let actions = "";
     if (o.status === "paid") {
       actions = '<div class="row"><select id="ss-' + o.id + '">' + opts + "</select>" +
+        '<input id="rs-' + o.id + '" placeholder="Nomor resi" value="' + esc(o.tracking_number || "") + '">' +
         '<button class="btn" onclick="saveShip(' + o.id + ')">Simpan Pengiriman</button>' + cancel + "</div>";
     } else if (o.status === "refund_pending") {
       actions = '<div class="row"><span>Dana harus dikembalikan ke pelanggan secara manual, lalu klik tombol ini:</span>' +
@@ -262,7 +263,7 @@ function applyFilter() {
 async function saveShip(id) {
   try {
     await api("/admin/orders/" + id + "/shipping", "PUT", {
-      shipping_status: $("ss-" + id).value,
+      shipping_status: $("ss-" + id).value, tracking_number: $("rs-" + id).value.trim() || null,
     });
     say("Pengiriman diperbarui."); loadOrders();
   } catch (e) { say(e.message, true); }

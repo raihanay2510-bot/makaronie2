@@ -593,6 +593,8 @@ function renderOrders(orders, meta) {
                 .map((i) => `<li>${esc(i.product_name)} (${esc(i.flavor)}) &times; ${i.quantity} &mdash; ${rp(i.subtotal)}</li>`)
                 .join("");
 
+            const resi = o.tracking_number || o.resi || o.tracking_code;
+
             let buttons = "";
             if (o.status === "pending") {
                 buttons =
@@ -612,7 +614,7 @@ function renderOrders(orders, meta) {
                 <small>${date} &middot; Kurir: ${esc(o.courier)}</small>
                 <ul>${items}</ul>
                 <p>Ongkir ${rp(o.shipping_cost)} &middot; <strong>Total ${rp(o.total)}</strong></p>
-                <p>Pengiriman: ${esc(label(SHIPPING_STATUS, o.shipping_status))}</p>
+                <p>Pengiriman: ${esc(label(SHIPPING_STATUS, o.shipping_status))}${resi ? " &middot; Resi: " + esc(resi) : ""}</p>
                 ${buttons ? `<div class="mk-row">${buttons}</div>` : ""}
             </div>`;
         })

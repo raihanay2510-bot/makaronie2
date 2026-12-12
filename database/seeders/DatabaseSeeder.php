@@ -9,7 +9,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::firstOrNew(['email' => 'admin@makaronie.test']);
+        // Akun admin. Aman dijalankan berulang: kalau emailnya sudah ada, datanya diperbarui, bukan digandakan.
+        $admin = User::firstOrNew(['email' => 'makaronieadmin@gmail.com']);
         $admin->forceFill([
             'name'     => 'Admin Makaronie',
             'password' => 'admin12345',

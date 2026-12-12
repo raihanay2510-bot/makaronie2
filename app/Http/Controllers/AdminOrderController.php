@@ -54,18 +54,22 @@ class AdminOrderController extends Controller
         return response()->json($order);
     }
 
-    // Ubah status pengiriman
+    // Input resi dan ubah status pengiriman
     public function updateShipping(Request $request, Order $order)
     {
         $data = $request->validate([
             'shipping_status' => 'required|in:not_shipped,packed,shipped,delivered',
+            'tracking_number' => 'nullable|string|max:100|required_if:shipping_status,shipped,delivered',
         ]);
 
         if ($order->status !== 'paid') {
             return response()->json(['message' => 'Pesanan belum dibayar, pengiriman belum bisa diproses'], 422);
         }
 
-        $order->update(['shipping_status' => $data['shipping_status']]);
+        $order->update([
+            'shipping_status' => $data['shipping_status'],
+            'tracking_number' => $data['tracking_number'] ?? $order->tracking_number,
+        ]);
 
         return response()->json($order->fresh()->load('items'));
     }
