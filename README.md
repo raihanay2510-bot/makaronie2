@@ -101,11 +101,16 @@ Password admin di atas hanya untuk percobaan. Ganti sebelum website dipakai sung
 
 Data kartu uji: nomor `4811 1111 1111 1114`, CVV `123`, OTP `112`, tanggal kedaluwarsa bebas selama belum lewat.
 
-Metode pembayaran: saat menekan **Bayar Sekarang**, pelanggan memilih metode langsung di halaman toko:
-**QRIS** (kode QR tampil di halaman) atau **transfer Virtual Account BCA, BNI, dan BRI** (nomor VA
-tampil di halaman). Halaman memeriksa status pembayaran otomatis tiap 5 detik. Pilihan **Metode lain**
-membuka jendela Midtrans Snap (e-wallet dan lainnya). Fitur ini memakai Midtrans Core API, dan
-metode yang tersedia bergantung pada pengaturan akun Midtrans.
+Metode pembayaran: saat menekan **Bayar Sekarang**, pelanggan memilih salah satu dari lima metode
+langsung di halaman toko:
+
+- **GoPay**, **DANA**, dan **OVO**: jendela Midtrans terbuka langsung di metode yang dipilih.
+- **QRIS**: kode QR tampil di halaman toko (Midtrans Core API), dan status diperiksa otomatis tiap 5 detik.
+- **Kartu & Bank**: kartu kredit dan transfer bank (BCA, Mandiri, BNI, BRI, Permata, CIMB, dan bank lain)
+  dikumpulkan dalam satu pilihan di jendela Midtrans.
+
+Pilihan **Metode lain** menampilkan semua metode yang aktif di akun Midtrans. Metode yang benar-benar
+tersedia bergantung pada pengaturan dan aktivasi akun Midtrans (misalnya DANA dan OVO).
 
 Di Sandbox, pembayaran selalu disimulasikan lewat simulator Midtrans
 (<https://docs.midtrans.com/docs/testing-payment-on-sandbox>), jadi QR atau nomor VA yang tampil

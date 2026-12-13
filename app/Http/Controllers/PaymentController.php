@@ -30,9 +30,31 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Kunci Midtrans belum diatur di .env'], 500);
         }
 
-        // Kalau token sudah pernah dibuat, pakai lagi (tidak membuat transaksi ganda)
+        $data = $request->validate([
+            'method' => 'nullable|in:gopay,dana,ovo,card',
+        ]);
+
+        $method = $data['method'] ?? null;
+
+        // Metode yang ditawarkan di jendela Midtrans. Tanpa pilihan (null) = semua metode yang aktif.
+        $enabledPayments = [
+            'gopay' => ['gopay'],
+            'dana'  => ['dana'],
+            'ovo'   => ['ovo'],
+            'card'  => ['credit_card', 'bca_va', 'bni_va', 'bri_va', 'permata_va', 'cimb_va', 'echannel', 'other_va'],
+        ][$method] ?? null;
+
         $existing = $order->payment;
-        if ($existing && $existing->snap_token) {
+
+        // QRIS di dalam web sudah dipilih sebelumnya: pesanan ini memakai metode itu
+        if ($existing && ($existing->payload['direct'] ?? null)) {
+            return response()->json([
+                'message' => 'Pesanan ini sudah memakai pembayaran QRIS. Selesaikan dengan QRIS, atau batalkan pesanan lalu buat ulang.',
+            ], 422);
+        }
+
+        // Kalau token untuk metode yang sama sudah dibuat, pakai lagi (tidak membuat transaksi ganda)
+        if ($existing && $existing->snap_token && ($existing->payload['snap_method'] ?? null) === $method) {
             return response()->json([
                 'order_number' => $order->order_number,
                 'snap_token'   => $existing->snap_token,
@@ -59,9 +81,20 @@ class PaymentController extends Controller
             'expiry' => ['unit' => 'hour', 'duration' => 24],
         ];
 
+        if ($enabledPayments) {
+            $params['enabled_payments'] = $enabledPayments;
+        }
+
         try {
             $transaction = Snap::createTransaction($params);
         } catch (Exception $e) {
+            // Order yang sudah punya transaksi di Midtrans tidak bisa berganti metode
+            if (str_contains(strtolower($e->getMessage()), 'already')) {
+                return response()->json([
+                    'message' => 'Pesanan ini sudah punya transaksi dengan metode lain. Selesaikan dulu pembayarannya, atau batalkan pesanan lalu buat ulang.',
+                ], 422);
+            }
+
             return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
         }
 
@@ -71,7 +104,10 @@ class PaymentController extends Controller
                 'snap_token'         => $transaction->token,
                 'gross_amount'       => $order->total,
                 'transaction_status' => 'pending',
-                'payload'            => ['redirect_url' => $transaction->redirect_url],
+                'payload'            => array_merge($existing?->payload ?? [], [
+                    'redirect_url' => $transaction->redirect_url,
+                    'snap_method'  => $method,
+                ]),
             ]
         );
 

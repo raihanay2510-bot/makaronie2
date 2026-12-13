@@ -665,9 +665,11 @@ async function afterPay(orderId, message) {
     loadOrders();
 }
 
-async function payOrder(orderId) {
+// method: "gopay" | "dana" | "ovo" | "card" membuka jendela Midtrans langsung di metode itu.
+// Tanpa method, jendela menampilkan semua metode yang aktif.
+async function payOrder(orderId, method = null) {
     try {
-        const data = await api("/orders/" + orderId + "/pay", "POST");
+        const data = await api("/orders/" + orderId + "/pay", "POST", method ? { method: method } : null);
         const sandbox = (data.redirect_url || "").includes("sandbox");
 
         try {
@@ -724,6 +726,14 @@ function payWithSnap() {
 
 async function choosePayMethod(method) {
     $("pay-error").textContent = "";
+
+    // GoPay, DANA, OVO, dan Kartu/Bank: jendela Midtrans langsung terbuka di metode itu
+    if (method !== "qris") {
+        const id = payOrderId;
+        closePayment();
+        payOrder(id, method);
+        return;
+    }
 
     const buttons = document.querySelectorAll(".pay-method");
     buttons.forEach((b) => (b.disabled = true));

@@ -365,10 +365,11 @@
             <p class="mk-sub">Pilih metode pembayaran.</p>
 
             <div class="pay-grid">
+                <button class="pay-method" onclick="choosePayMethod('gopay')">GoPay<small>Bayar dengan aplikasi GoPay</small></button>
+                <button class="pay-method" onclick="choosePayMethod('dana')">DANA<small>Bayar dengan aplikasi DANA</small></button>
+                <button class="pay-method" onclick="choosePayMethod('ovo')">OVO<small>Bayar dengan aplikasi OVO</small></button>
                 <button class="pay-method" onclick="choosePayMethod('qris')">QRIS<small>Scan dengan e-wallet atau mobile banking</small></button>
-                <button class="pay-method" onclick="choosePayMethod('bca')">Transfer BCA<small>Virtual Account</small></button>
-                <button class="pay-method" onclick="choosePayMethod('bni')">Transfer BNI<small>Virtual Account</small></button>
-                <button class="pay-method" onclick="choosePayMethod('bri')">Transfer BRI<small>Virtual Account</small></button>
+                <button class="pay-method" onclick="choosePayMethod('card')">Kartu &amp; Bank<small>Kartu kredit, BCA, Mandiri, BNI, BRI, dan bank lain</small></button>
             </div>
 
             <button class="mk-link" style="display:block;margin:16px auto 0" onclick="payWithSnap()">Metode lain (jendela Midtrans)</button>
