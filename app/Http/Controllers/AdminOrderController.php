@@ -60,6 +60,9 @@ class AdminOrderController extends Controller
         $data = $request->validate([
             'shipping_status' => 'required|in:not_shipped,packed,shipped,delivered',
             'tracking_number' => 'nullable|string|max:100|required_if:shipping_status,shipped,delivered',
+        ], [
+            'shipping_status.in'           => 'Status pengiriman tidak valid',
+            'tracking_number.required_if'  => 'Nomor resi wajib diisi untuk status "Sedang dikirim" atau "Sudah tiba"',
         ]);
 
         if ($order->status !== 'paid') {

@@ -9,6 +9,7 @@ let cartData = { items: [], total_quantity: 0, total_price: 0 };
 let shippingOptions = [];
 let pendingVariantId = null;
 let lastOrderId = null; // pesanan yang baru dibuat (untuk kotak "Pesanan berhasil dibuat")
+let lastSnapCall = 0; // mencegah klik ganda membuka jendela Midtrans dua kali
 let authMode = "login";
 let toastTimer;
 
@@ -673,6 +674,10 @@ async function afterPay(orderId, message) {
 // method: "gopay" | "dana" | "ovo" | "card" membuka jendela Midtrans langsung di metode itu.
 // Tanpa method, jendela menampilkan semua metode yang aktif.
 async function payOrder(orderId, method = null) {
+    // Abaikan klik kedua yang datang terlalu cepat
+    if (Date.now() - lastSnapCall < 1500) return;
+    lastSnapCall = Date.now();
+
     try {
         const data = await api("/orders/" + orderId + "/pay", "POST", method ? { method: method } : null);
         const sandbox = (data.redirect_url || "").includes("sandbox");
@@ -684,6 +689,11 @@ async function payOrder(orderId, method = null) {
             toast("Selesaikan pembayaran di tab baru, lalu klik Cek Status.");
             return;
         }
+
+        // Tutup jendela Midtrans yang mungkin masih terbuka, supaya tidak terjadi "PopupInView to PopupInView"
+        try {
+            window.snap.hide();
+        } catch (e) {}
 
         window.snap.pay(data.snap_token, {
             onSuccess: () => afterPay(orderId, "Pembayaran berhasil!"),
