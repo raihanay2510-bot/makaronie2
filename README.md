@@ -86,6 +86,11 @@ Kebutuhan: PHP 8.2+, Composer, dan MySQL (misalnya lewat XAMPP).
 
 Password admin di atas hanya untuk percobaan. Ganti sebelum website dipakai sungguhan.
 
+Lupa password di komputer sendiri: email tidak dikirim sungguhan (`MAIL_MAILER=log`). Selama `.env`
+berisi `APP_ENV=local` dan `DEV_SHOW_RESET_LINK=true` (sudah ada di `.env.example`), form sandi baru
+langsung terbuka setelah pelanggan mengisi email yang terdaftar. Tautan reset juga ditulis ke
+`storage/logs/laravel.log`. Di server sungguhan, hapus `DEV_SHOW_RESET_LINK` dan atur layanan email asli.
+
 ## Midtrans (Sandbox)
 
 1. Daftar di <https://dashboard.sandbox.midtrans.com> lalu buka **Settings, Access Keys**.
