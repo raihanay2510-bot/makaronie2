@@ -125,7 +125,7 @@ otomatis berstatus `expired`, dan stoknya dikembalikan.
 |---|---|---|
 | GET | `/orders` | Riwayat pesanan sendiri, 10 per halaman (`page`) |
 | GET | `/orders/{id}` | Detail pesanan: `items`, `status`, `shipping_status`, `tracking_number` |
-| POST | `/orders/{id}/cancel` | Membatalkan pesanan yang masih menunggu pembayaran. Stok dikembalikan. Pesanan yang sudah dibayar ditolak (422) |
+| POST | `/orders/{id}/cancel` | Pelanggan membatalkan pesanan selama belum dikirim. Isi: `reason` (`salah_pesan`, `ubah_alamat`, `ganti_metode`, `tidak_jadi`, atau `lainnya`) dan `note` (wajib minimal 10 karakter kalau `reason` = `lainnya`). Pesanan belum dibayar menjadi `cancelled`, pesanan sudah dibayar menjadi `refund_pending`. Stok dikembalikan. Pesanan yang sudah dikirim (`shipped` atau `delivered`) ditolak (422). Alasan tersimpan di `cancel_reason` |
 | POST | `/orders/{id}/received` | Pelanggan mengonfirmasi pesanan diterima. Hanya untuk pesanan yang sudah dikirim (`shipped`). Hasilnya `delivered` |
 
 Status pesanan (`status`):
@@ -136,7 +136,7 @@ Status pesanan (`status`):
 | `paid` | Sudah dibayar |
 | `cancelled` | Dibatalkan sebelum dibayar, stok dikembalikan |
 | `expired` | Tidak dibayar sampai batas waktu, stok dikembalikan |
-| `refund_pending` | Dibatalkan admin setelah dibayar, menunggu pengembalian dana |
+| `refund_pending` | Dibatalkan (oleh pelanggan atau admin) setelah dibayar, menunggu pengembalian dana |
 | `refunded` | Dana sudah dikembalikan |
 
 Status pengiriman (`shipping_status`): `not_shipped`, `packed`, `shipped`, `delivered`.

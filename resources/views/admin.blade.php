@@ -249,6 +249,7 @@ async function loadOrders() {
       "<p><strong>Penerima:</strong> " + esc(o.recipient_name) + " &middot; " + esc(o.phone) + "</p>" +
       "<p><strong>Alamat:</strong> " + esc([o.address, o.city, o.province, o.postal_code].filter(Boolean).join(", ")) + "</p>" +
       "<p><strong>Kurir:</strong> " + esc(o.courier) + "</p>" + items +
+      (o.cancel_reason ? "<p><strong>Alasan pembatalan:</strong> " + esc(o.cancel_reason) + "</p>" : "") +
       '<p class="total">Total: ' + rp(o.total) + "</p>" +
       '<span class="badge">Pembayaran: ' + esc(PAY[o.status] || o.status) + '</span> <span class="badge">Pengiriman: ' + esc(SHIP[o.shipping_status] || o.shipping_status || "-") + "</span>" +
       actions + "</div>";

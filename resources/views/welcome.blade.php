@@ -263,12 +263,17 @@
         Yuk, temukan rasa favoritmu bersama Makaronie!
     </p>
 
+    <a class="btn ig-btn" href="https://www.instagram.com/bymakaronie/" target="_blank" rel="noopener noreferrer">
+        Ikuti kami di Instagram @bymakaronie
+    </a>
+
 </section>
 
 <!-- FOOTER -->
 <footer>
     <p>© 2026 Makaronie. Semua Hak Dilindungi.</p>
     <p>Camilan Lezat, Teman Setiap Saat ❤️</p>
+    <p>Instagram: <a class="footer-link" href="https://www.instagram.com/bymakaronie/" target="_blank" rel="noopener noreferrer">@bymakaronie</a></p>
 </footer>
 
 <!-- POPUP LOGIN / DAFTAR / LUPA PASSWORD -->
@@ -379,6 +384,37 @@
             <div id="pay-detail-body"></div>
             <button class="mk-ghost" style="width:100%;margin-top:14px" onclick="pollPayOnce()">Cek Status Sekarang</button>
         </div>
+    </div>
+</div>
+
+<!-- POPUP BATALKAN PESANAN -->
+<div class="mk-overlay" id="cancel-modal" onclick="if(event.target===this)closeCancel()">
+    <div class="mk-modal">
+        <button class="mk-close" onclick="closeCancel()" aria-label="Tutup">&times;</button>
+
+        <div class="mk-brand">Makaronié!!</div>
+        <h3>Batalkan Pesanan</h3>
+        <p class="mk-sub">Pilih alasan pembatalan. Pesanan yang sudah dikirim tidak bisa dibatalkan.</p>
+
+        <label for="cancel-reason">Alasan pembatalan</label>
+        <select id="cancel-reason" onchange="onCancelReasonChange()">
+            <option value="">Pilih alasan...</option>
+            <option value="salah_pesan">Salah memilih produk atau rasa</option>
+            <option value="ubah_alamat">Ingin mengubah alamat atau kurir</option>
+            <option value="ganti_metode">Ingin mengganti metode pembayaran</option>
+            <option value="tidak_jadi">Tidak jadi membeli</option>
+            <option value="lainnya">Lainnya</option>
+        </select>
+
+        <div id="cancel-note-box" style="display:none">
+            <label for="cancel-note">Jelaskan alasanmu</label>
+            <textarea id="cancel-note" rows="3" maxlength="255" placeholder="Minimal 10 karakter"></textarea>
+        </div>
+
+        <div class="mk-info" id="cancel-info"></div>
+        <div class="mk-error" id="cancel-error"></div>
+
+        <button class="btn mk-submit" id="cancel-submit" onclick="submitCancel()">Batalkan Pesanan</button>
     </div>
 </div>
 

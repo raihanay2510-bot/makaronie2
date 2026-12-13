@@ -13,7 +13,13 @@ class Order extends Model
         'order_number', 'user_id', 'recipient_name', 'phone', 'address',
         'city', 'province', 'postal_code', 'courier', 'shipping_cost',
         'subtotal', 'total', 'status', 'shipping_status', 'tracking_number',
+        'cancel_reason', 'cancelled_at',
     ];
+
+    protected function casts(): array
+    {
+        return ['cancelled_at' => 'datetime'];
+    }
 
     public function user(): BelongsTo
     {

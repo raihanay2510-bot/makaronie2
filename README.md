@@ -23,7 +23,7 @@ berada dalam satu project.
 2. Katalog produk dengan foto, harga, rasa, dan stok. Ada pencarian dan tab kategori.
 3. Keranjang belanja dan checkout (jumlah, total, alamat pengiriman).
 4. Pembayaran lewat Midtrans.
-5. Riwayat pesanan dengan status, pembatalan pesanan yang belum dibayar, dan konfirmasi pesanan diterima.
+5. Riwayat pesanan dengan status, pembatalan pesanan dengan alasan (selama belum dikirim), dan konfirmasi pesanan diterima.
 6. Pengiriman: pilihan kurir, ongkir, nomor resi, dan status pengiriman.
 
 **Admin** (alamat `/admin`)

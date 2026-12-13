@@ -13,6 +13,15 @@ use Midtrans\Snap;
 
 class PaymentController extends Controller
 {
+    // Alasan pembatalan yang bisa dipilih pelanggan
+    private const CANCEL_REASONS = [
+        'salah_pesan'   => 'Salah memilih produk atau rasa',
+        'ubah_alamat'   => 'Ingin mengubah alamat atau kurir',
+        'ganti_metode'  => 'Ingin mengganti metode pembayaran',
+        'tidak_jadi'    => 'Tidak jadi membeli',
+        'lainnya'       => 'Lainnya',
+    ];
+
     public function __construct(private OrderStatusService $statuses)
     {
     }
@@ -290,50 +299,83 @@ class PaymentController extends Controller
         return response()->json($order->fresh()->load('items', 'payment'));
     }
 
-    // Pelanggan membatalkan pesanan yang belum dibayar
+    // Pelanggan membatalkan pesanan dengan alasan.
+    // Selama belum dikirim: pesanan yang belum dibayar menjadi "cancelled", pesanan yang sudah dibayar
+    // menjadi "refund_pending" (dana dikembalikan admin). Pesanan yang sudah dikirim tidak bisa dibatalkan.
     public function cancel(Request $request, Order $order)
     {
         abort_unless($order->user_id === $request->user()->id, 404);
 
-        if ($order->status !== 'pending') {
-            return response()->json(['message' => 'Hanya pesanan yang menunggu pembayaran yang bisa dibatalkan'], 422);
+        $data = $request->validate([
+            'reason' => 'required|in:' . implode(',', array_keys(self::CANCEL_REASONS)),
+            'note'   => ['nullable', 'string', 'min:10', 'max:255', 'required_if:reason,lainnya'],
+        ], [
+            'reason.required'   => 'Pilih alasan pembatalan',
+            'reason.in'         => 'Alasan pembatalan tidak valid',
+            'note.required_if'  => 'Jelaskan alasan pembatalanmu',
+            'note.min'          => 'Penjelasan alasan minimal 10 karakter',
+        ]);
+
+        $reason = self::CANCEL_REASONS[$data['reason']];
+        if (! empty($data['note'])) {
+            $reason .= ': ' . $data['note'];
         }
 
-        // Kalau sudah pernah membuat transaksi di Midtrans, periksa dulu statusnya di sana
-        if ($order->payment && config('midtrans.server_key')) {
-            try {
-                $remote = $this->statuses->fetchMidtransStatus($order->order_number);
+        $mark = ['cancel_reason' => $reason, 'cancelled_at' => now()];
 
-                if ($remote !== null) {
-                    $remoteStatus = $remote['transaction_status'] ?? null;
+        if ($order->status === 'pending') {
+            // Kalau sudah pernah membuat transaksi di Midtrans, periksa dulu statusnya di sana
+            if ($order->payment && config('midtrans.server_key')) {
+                try {
+                    $remote = $this->statuses->fetchMidtransStatus($order->order_number);
 
-                    // Sudah dibayar: tidak boleh dibatalkan, status diperbarui jadi paid
-                    if (in_array($remoteStatus, ['capture', 'settlement'], true)) {
-                        $this->statuses->applyMidtrans($order, $remote);
+                    if ($remote !== null) {
+                        $remoteStatus = $remote['transaction_status'] ?? null;
 
-                        return response()->json(['message' => 'Pesanan sudah dibayar, tidak bisa dibatalkan'], 422);
+                        if (in_array($remoteStatus, ['capture', 'settlement'], true)) {
+                            // Ternyata sudah dibayar: perbarui jadi paid, lalu lanjut ke pembatalan pesanan yang sudah dibayar
+                            $this->statuses->applyMidtrans($order, $remote);
+                            $order = $order->fresh();
+                        } elseif (in_array($remoteStatus, ['expire', 'cancel', 'deny', 'failure'], true)) {
+                            // Sudah batal atau kedaluwarsa di Midtrans: samakan saja
+                            $this->statuses->applyMidtrans($order, $remote);
+
+                            return response()->json($order->fresh()->load('items', 'payment'));
+                        } elseif ($remoteStatus === 'pending') {
+                            // Masih menunggu pembayaran: batalkan juga di Midtrans supaya tidak bisa dibayar lagi
+                            $this->statuses->cancelAtMidtrans($order->order_number);
+                        }
                     }
-
-                    // Sudah batal atau kedaluwarsa di Midtrans: samakan saja
-                    if (in_array($remoteStatus, ['expire', 'cancel', 'deny', 'failure'], true)) {
-                        $this->statuses->applyMidtrans($order, $remote);
-
-                        return response()->json($order->fresh()->load('items', 'payment'));
-                    }
-
-                    // Masih menunggu pembayaran: batalkan juga di Midtrans supaya tidak bisa dibayar lagi
-                    if ($remoteStatus === 'pending') {
-                        $this->statuses->cancelAtMidtrans($order->order_number);
-                    }
+                } catch (Exception $e) {
+                    return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
                 }
-            } catch (Exception $e) {
-                return response()->json(['message' => 'Gagal menghubungi Midtrans: ' . $e->getMessage()], 502);
+            }
+
+            if ($order->status === 'pending') {
+                $order = $this->statuses->cancelLocally($order);
+                $order->update($mark);
+
+                return response()->json($order->load('items', 'payment'));
             }
         }
 
-        $order = $this->statuses->cancelLocally($order);
+        if ($order->status === 'paid') {
+            if (in_array($order->shipping_status, ['shipped', 'delivered'], true)) {
+                return response()->json(['message' => 'Pesanan sudah dalam pengiriman, tidak bisa dibatalkan'], 422);
+            }
 
-        return response()->json($order->load('items', 'payment'));
+            $result = $this->statuses->cancelPaid($order);
+
+            if ($result === null) {
+                return response()->json(['message' => 'Pesanan sudah dalam pengiriman, tidak bisa dibatalkan'], 422);
+            }
+
+            $result->update($mark);
+
+            return response()->json($result->load('items', 'payment'));
+        }
+
+        return response()->json(['message' => 'Pesanan ini tidak bisa dibatalkan'], 422);
     }
 
     // Rincian barang untuk Midtrans (barang + ongkir, jumlahnya harus sama dengan total pesanan)

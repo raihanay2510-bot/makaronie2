@@ -1156,3 +1156,18 @@ footer {
     text-align: center;
     margin-top: 10px;
 }
+
+/* Tautan Instagram */
+.about .ig-btn {
+    margin-top: 28px;
+}
+
+footer .footer-link {
+    color: #ffd9c2;
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+footer .footer-link:hover {
+    color: #ffffff;
+}

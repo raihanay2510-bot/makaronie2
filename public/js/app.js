@@ -622,7 +622,10 @@ function renderOrders(orders, meta) {
                 buttons =
                     `<button class="btn" onclick="openPayment(${o.id})">Bayar Sekarang</button>` +
                     `<button class="mk-ghost" onclick="checkStatus(${o.id})">Cek Status</button>` +
-                    `<button class="mk-ghost" onclick="cancelOrder(${o.id})">Batalkan</button>`;
+                    `<button class="mk-ghost" onclick="openCancel(${o.id}, false)">Batalkan</button>`;
+            } else if (o.status === "paid" && ["not_shipped", "packed"].includes(o.shipping_status)) {
+                // Sudah dibayar tapi belum dikirim: masih bisa dibatalkan
+                buttons = `<button class="mk-ghost" onclick="openCancel(${o.id}, true)">Batalkan Pesanan</button>`;
             } else if (o.shipping_status === "shipped") {
                 buttons = `<button class="btn" onclick="receiveOrder(${o.id})">Pesanan Diterima</button>`;
             }
@@ -637,6 +640,8 @@ function renderOrders(orders, meta) {
                 <ul>${items}</ul>
                 <p>Ongkir ${rp(o.shipping_cost)} &middot; <strong>Total ${rp(o.total)}</strong></p>
                 <p>Pengiriman: ${esc(label(SHIPPING_STATUS, o.shipping_status))}${resi ? " &middot; Resi: " + esc(resi) : ""}</p>
+                ${o.cancel_reason ? `<p>Alasan pembatalan: ${esc(o.cancel_reason)}</p>` : ""}
+                ${o.status === "paid" && o.shipping_status === "shipped" ? "<p><small>Pesanan sudah dalam pengiriman dan tidak bisa dibatalkan.</small></p>" : ""}
                 ${buttons ? `<div class="mk-row">${buttons}</div>` : ""}
             </div>`;
         })
@@ -826,15 +831,68 @@ async function checkStatus(orderId) {
     }
 }
 
-async function cancelOrder(orderId) {
-    if (!confirm("Yakin ingin membatalkan pesanan ini?")) return;
+// ==================================
+// BATALKAN PESANAN (dengan alasan)
+// ==================================
+let cancelOrderId = null;
+
+function openCancel(orderId, isPaid) {
+    cancelOrderId = orderId;
+    $("cancel-reason").value = "";
+    $("cancel-note").value = "";
+    $("cancel-note-box").style.display = "none";
+    $("cancel-error").textContent = "";
+    $("cancel-info").textContent = isPaid
+        ? "Pesanan ini sudah dibayar. Setelah dibatalkan, dana akan dikembalikan oleh admin."
+        : "";
+    $("cancel-modal").classList.add("show");
+}
+
+function closeCancel() {
+    $("cancel-modal").classList.remove("show");
+}
+
+function onCancelReasonChange() {
+    $("cancel-note-box").style.display = $("cancel-reason").value === "lainnya" ? "block" : "none";
+}
+
+async function submitCancel() {
+    const error = $("cancel-error");
+    error.textContent = "";
+
+    const reason = $("cancel-reason").value;
+    const note = $("cancel-note").value.trim();
+
+    if (!reason) {
+        error.textContent = "Pilih alasan pembatalan.";
+        return;
+    }
+
+    if (reason === "lainnya" && note.length < 10) {
+        error.textContent = "Jelaskan alasanmu minimal 10 karakter.";
+        return;
+    }
+
+    const button = $("cancel-submit");
+    button.disabled = true;
 
     try {
-        await api("/orders/" + orderId + "/cancel", "POST");
-        toast("Pesanan dibatalkan.");
+        const res = await api("/orders/" + cancelOrderId + "/cancel", "POST", {
+            reason: reason,
+            note: note || null,
+        });
+
+        closeCancel();
+        toast(
+            res.status === "refund_pending"
+                ? "Pesanan dibatalkan. Dana akan dikembalikan oleh admin."
+                : "Pesanan dibatalkan."
+        );
         loadOrders();
-    } catch (error) {
-        toast(error.message, true);
+    } catch (e) {
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
     }
 }
 
